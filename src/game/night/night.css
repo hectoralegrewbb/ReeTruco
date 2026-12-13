@@ -82,9 +82,7 @@
   margin: 0;
 }
 .night small,
-.night .log,
-.night nav button,
-.night .skills button {
+.night .log {
   font:
     600 0.84em/1.38 system-ui,
     sans-serif;
@@ -200,42 +198,8 @@
   min-width: min(85vw, 17em);
   min-height: 2.65em;
 }
-.night header {
-  position: absolute;
-  inset: 0 0 auto;
-  display: flex;
-  justify-content: space-between;
-  padding: 0.65em 2.2vw 1em;
-  background: linear-gradient(#09070bea, transparent);
-  text-shadow: 0 2px 4px black;
-}
-.night header span:first-child {
-  text-align: left;
-}
-.night header span:last-child {
-  text-align: right;
-}
-.night header span:nth-child(2) {
-  position: absolute;
-  left: 50%;
-  transform: translateX(-50%);
-  background: #120a0de0;
-  border: 1px solid #996335;
-  border-radius: 0 0 1.3em 1.3em;
-  padding: 0.1em 1em 0.46em;
-  top: -1px;
-}
-.night header b {
-  font-size: 1.28em;
-}
-.night header small {
-  letter-spacing: 0.055em;
-  font-weight: 500;
-}
 .night:not(:has(.intro)) {
-  background:
-    linear-gradient(transparent 47%, #16070a36 53%, #1b0c0ff7 69%, #0d060a 100%),
-    radial-gradient(ellipse at 50% 42%, transparent 36%, #050309a8);
+  background: radial-gradient(ellipse at 50% 42%, transparent 55%, #050309a0);
 }
 .night[data-panel='room'] {
   background: linear-gradient(transparent 42%, #12060a8c);
@@ -297,258 +261,6 @@
   color: var(--gold);
   background: #110709d9;
   box-shadow: 0 0 18px #fc9a4175;
-}
-.night nav {
-  position: absolute;
-  left: 2.2vw;
-  top: 10%;
-  display: grid;
-  grid-template-columns: 1fr;
-  gap: 0.35em;
-}
-.night nav button,
-.night .skills button {
-  background: #140a0edb;
-  color: #ffdda3;
-  font-weight: 500;
-  padding: 0.38em 0.8em;
-  min-height: clamp(32px, 4.65vh, 48px);
-}
-.dorsos {
-  position: absolute;
-  top: 11%;
-  right: 2.2vw;
-  display: flex;
-}
-.dorsos i,
-.evidence {
-  width: clamp(1.3rem, 3.7vh, 3rem);
-  aspect-ratio: 2/3;
-  background: radial-gradient(circle, #f6c271 8%, #622634 10%, #240b15 27%, #723242 28%, #300e1a 42%);
-  border: 1.4px solid #efc283;
-  box-shadow:
-    0 1px 5px #060305,
-    inset 0 0 0 2px #491321,
-    inset 0 0 0 3px #c1904d;
-  border-radius: 8%;
-  margin-left: -0.52em;
-  rotate: 9deg;
-}
-.evidence {
-  position: absolute;
-  top: 34%;
-  left: calc(50% + 13vh);
-  display: none;
-}
-.proof .evidence {
-  display: block;
-  animation: slide 1.95s ease-in-out both;
-}
-@keyframes slide {
-  0% {
-    transform: translate(-110%, 15%) rotate(-18deg);
-  }
-  50%,
-  100% {
-    transform: translate(0%, 32%) rotate(22deg);
-  }
-}
-.speech {
-  position: absolute;
-  top: 30%;
-  right: 4%;
-  width: min(27%, 24em);
-  font: italic 1.12em/1.34 Georgia;
-  text-wrap: balance;
-  filter: drop-shadow(0 1px 4px black);
-  padding: 0.6em 1em;
-  background: #150a10df;
-  border-block: 1px solid #ebb46591;
-  color: #ffebbc;
-}
-.log,
-.actions,
-.skills,
-.hand,
-.tricks {
-  position: absolute;
-  width: 100%;
-  left: 0;
-}
-.night .log {
-  top: 65%;
-  padding: 0.25em 1em;
-  color: #f2dbc8;
-  text-shadow: 0 1px 3px black;
-  font-weight: 400;
-  font-size: 0.93em;
-}
-.log b {
-  color: var(--gold);
-}
-.tricks {
-  height: 18%;
-  top: 46.6%;
-  display: flex;
-  gap: 1.35vh;
-  justify-content: center;
-}
-.pair {
-  display: grid;
-  grid-template-rows: 1fr 1fr;
-  gap: 2%;
-  height: 100%;
-  aspect-ratio: 0.42;
-}
-.played {
-  height: 100%;
-  position: relative;
-}
-.played .face {
-  position: absolute;
-  inset: 0;
-}
-.played.won {
-  filter: drop-shadow(0 0 0.35em #f7b33a);
-}
-.fresh.them {
-  animation: deal 0.26s ease-out;
-}
-.fresh.us {
-  animation: playcard 0.23s ease-out;
-}
-@keyframes deal {
-  from {
-    opacity: 0.15;
-    transform: translateY(-60%) rotate(18deg);
-  }
-}
-@keyframes playcard {
-  from {
-    opacity: 0.35;
-    transform: translateY(135%) rotate(-12deg);
-  }
-}
-.night .skills {
-  top: 48%;
-  width: auto;
-  left: 2.2%;
-  flex-direction: column;
-  align-items: stretch;
-  gap: 0.45em;
-}
-.actions {
-  top: 70%;
-}
-.hand {
-  bottom: 0;
-  display: flex;
-  height: 22%;
-  justify-content: center;
-  align-items: center;
-  gap: 0.6vh;
-  isolation: isolate;
-}
-.hand:not(:empty):before {
-  content: '';
-  position: absolute;
-  inset: -10% 0 0;
-  z-index: -1;
-  background: var(--hands) center 32% / auto 175% no-repeat;
-  pointer-events: none;
-}
-.night .hand button,
-.night .hand button:disabled {
-  padding: 0;
-  border: none;
-  background: transparent;
-  font-size: inherit;
-  height: 89%;
-  aspect-ratio: 0.68;
-  min-height: 0;
-  opacity: 1;
-  box-shadow: none;
-  transform-origin: center bottom;
-}
-.hand button:first-child:not(:only-child) {
-  rotate: -7deg;
-}
-.hand button:last-child:not(:only-child) {
-  rotate: 7deg;
-}
-.night .hand button:not(:disabled):is(:hover, :focus-visible) {
-  transform: translateY(-7%);
-  filter: brightness(1.1);
-}
-.face {
-  color: #703329;
-  font: 700 1em/1 Georgia;
-  display: block;
-  position: relative;
-  width: 100%;
-  height: 100%;
-  border-radius: 7%;
-  background: radial-gradient(ellipse, #fff4d5, #f5dfaa 74%, #d7ab64);
-  box-shadow:
-    0 4px 8px #0c050880,
-    inset 0 0 0 1px #663b22;
-  container-type: size;
-}
-.face:before {
-  content: '';
-  position: absolute;
-  inset: 5%;
-  border: 1px solid currentColor;
-  border-radius: 6%;
-}
-.face svg {
-  width: 54%;
-  height: 63%;
-  position: absolute;
-  left: 25%;
-  top: 20%;
-}
-.face b {
-  position: absolute;
-  left: 5%;
-  top: 3%;
-  font-size: 32cqw;
-  background: #fbe6b7;
-  padding: 0 0.07em;
-}
-.face i {
-  font: 700 12cqw/1 system-ui;
-  position: absolute;
-  left: 50%;
-  bottom: 4%;
-  transform: translateX(-50%);
-  text-transform: uppercase;
-  background: #f5dfa9;
-  padding: 0 0.1em;
-}
-.face.small i {
-  display: none;
-}
-.face.small b {
-  font-size: 42cqw;
-}
-.face.small svg {
-  left: 33%;
-  top: 25%;
-  width: 64%;
-  height: 73%;
-}
-.espada {
-  color: #244a69;
-}
-.basto {
-  color: #215339;
-}
-.oro {
-  color: #875010;
-}
-.copa {
-  color: #922020;
 }
 .atmosphere {
   position: absolute;
@@ -628,79 +340,6 @@
   .duo {
     top: 25%;
   }
-  .night header {
-    padding: 0.72em 3%;
-  }
-  .night header span:nth-child(2) {
-    padding: 0.4em 0.5em;
-  }
-  .night nav {
-    top: 8%;
-    left: 1.5%;
-    gap: 0.23em;
-  }
-  .night nav button {
-    padding: 0.27em 0.45em;
-  }
-  .dorsos {
-    top: 9%;
-  }
-  .night .speech {
-    top: 39.1%;
-    left: 0;
-    width: 100%;
-    font-size: 0.99em;
-    padding: 0.35em 2%;
-    height: 6.6%;
-    display: grid;
-    place-items: center;
-  }
-  .night .tricks {
-    top: 46%;
-    height: 13.2%;
-    gap: 1.2vh;
-  }
-  .pair {
-    aspect-ratio: 0.49;
-  }
-  .night .log {
-    top: 59.4%;
-    padding: 0 0.45em;
-    font-size: 0.87em;
-    line-height: 1.26;
-  }
-  .night .skills,
-  .night .actions {
-    width: 98%;
-    left: 1%;
-    flex-direction: row;
-    gap: 4px;
-    display: grid;
-    grid-template-columns: repeat(3, 1fr);
-  }
-  .night .skills {
-    top: 64%;
-  }
-  .night .actions {
-    top: 70%;
-  }
-  .night .skills button,
-  .night .actions button {
-    padding: 0.14em;
-    min-height: 5.15vh;
-    font-size: 0.95em;
-  }
-  .actions button:only-child {
-    grid-column: 1/-1;
-  }
-  .hand {
-    height: 18%;
-    bottom: 0;
-  }
-  .night .hand button {
-    max-width: 27vw;
-    height: min(90%, 40vw);
-  }
   .night .spot {
     font-size: 0.9em;
     min-height: 2.6em;
@@ -718,23 +357,14 @@
   .panel .row button {
     padding: 0.3em 0.65em;
   }
-  .evidence {
-    left: 72%;
-    top: 28%;
-  }
 }
 @media (max-height: 530px) and (min-aspect-ratio: 17/20) {
   .night {
     --unit: clamp(0.68rem, 2.6vh, 0.83rem);
   }
-  .night button,
-  .night nav button,
-  .night .skills button {
+  .night button {
     min-height: 7.3vh;
     padding: 0.16em 0.55em;
-  }
-  .night nav {
-    top: 14%;
   }
   .brand h1 {
     font-size: 10vh;
@@ -749,19 +379,8 @@
   .night .panel h2 {
     font-size: 1.25em;
   }
-  .night .log {
-    top: 64%;
-  }
-  .actions {
-    top: 70%;
-  }
   .duo strong {
     font-size: 1.35em;
-  }
-  .night .speech {
-    font-size: 1em;
-    top: 29%;
-    padding: 0.35em;
   }
   .night .spot {
     padding: 0.24em 0.5em;
@@ -823,11 +442,5 @@
   }
   .room {
     width: 100%;
-  }
-}
-@media (max-height: 530px) and (min-aspect-ratio: 17/20) {
-  .night header span:nth-child(2) {
-    left: 35%;
-    padding: 0.15em 0.5em;
   }
 }

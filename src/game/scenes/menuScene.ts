@@ -35,7 +35,7 @@ export class MenuScene extends Phaser.Scene {
       return;
     }
     registerAtlas(this);
-    this.room = this.add.image(0, 0, 'mesa').setOrigin(0.5, 0);
+    this.room = this.add.image(0, 0, 'mesa', '__BASE').setOrigin(0.5, 0);
     this.actors = ['RB', 'MB'].map((k) => this.add.image(0, 0, k, k + '3').setOrigin(0.5, 1));
     this.layer.innerHTML = `<div class="intro">
       <div class="brand"><small>✦ &nbsp; UNA SOLA NOCHE &nbsp; ✦</small>
@@ -77,11 +77,11 @@ export class MenuScene extends Phaser.Scene {
     const { width: w, height: h } = this.scale.gameSize;
     const size = Math.min(w * 0.55, h * 0.478);
     const shift = Math.min(w * 0.23, h * 0.27);
-    this.room.setPosition(w / 2, 0).setDisplaySize(Math.max(w, h * 1.78), h);
+    this.room.setPosition(w / 2, 0).setScale(Math.max(w / 1672, h / 941));
     this.actors.forEach((a, i) =>
       a
         .setDisplaySize(size, size)
-        .setPosition(w / 2 + (i ? 1 : -1) * shift, h * 0.645)
+        .setPosition(w / 2 + (i ? 1 : -1) * shift, h * 0.61 + size * 0.075)
         .setAlpha((i ? 'M' : 'R') === this.rival ? 1 : 0.77),
     );
     this.layer

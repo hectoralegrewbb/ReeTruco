@@ -1,6 +1,8 @@
 import * as Phaser from 'phaser';
 import type { Rival } from './story';
+import { actorPlacement, room, stageLayout } from './stageLayout';
 import './night.css';
+import './table.css';
 
 const sheets = [
   'RA',
@@ -15,17 +17,23 @@ export const resources = [...sheets, 'ira', 'mesa', 'sala', 'manos'];
 export const lowMotion = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 export const asset = (id: string) => import.meta.env.BASE_URL + 'arte/' + id + '.webp';
 
+const cssImages = { hands: 'manos', room: 'sala', candle: 'vela', mate: 'mate', deck: 'mazo', sheet: 'anotador' };
+const impatient: Record<string, string> = { RB3: 'RF1', MB3: 'MD3', DB3: 'DE1' };
+
 export function overlay(scene: Phaser.Scene) {
   const root = document.createElement('main');
   root.className = 'night';
-  root.style.setProperty('--hands', 'url("' + new URL(asset('manos'), document.baseURI).href + '")');
-  root.style.setProperty('--room', 'url("' + new URL(asset('sala'), document.baseURI).href + '")');
+  for (const [name, file] of Object.entries(cssImages))
+    root.style.setProperty('--' + name, 'url("' + new URL(asset(file), document.baseURI).href + '")');
   document.getElementById('game')!.append(root);
   scene.events.once(Phaser.Scenes.Events.SHUTDOWN, () => root.remove());
   return root;
 }
 
 export function registerAtlas(scene: Phaser.Scene) {
+  const table = scene.textures.get('mesa');
+  const cut = Math.round(room.height * room.edge) + 4;
+  if (!table.has('tabla')) table.add('tabla', 0, 0, cut, room.width, room.height - cut);
   for (const key of sheets) {
     const texture = scene.textures.get(key);
     if (texture.has(key + '1')) continue;
@@ -46,44 +54,43 @@ export function pose(image: Portrait, id: string) {
 
 export class Stage {
   private room: Portrait;
+  private table: Portrait;
   private veil: Phaser.GameObjects.Rectangle;
+  private shadow: Phaser.GameObjects.Ellipse;
   private actor: Portrait;
   private reflection: Portrait;
   private glow: Phaser.GameObjects.Arc;
   private idle = '';
   private shown = '';
   private last = 0;
-  private nextBlink = 0;
   private since = 0;
-  private readonly curls: Phaser.GameObjects.Graphics;
   private exploring = false;
   private focus = false;
-  constructor(private scene: Phaser.Scene) {
-    this.room = scene.add.image(0, 0, 'mesa').setOrigin(0.5, 0);
+  constructor(
+    private scene: Phaser.Scene,
+    private root: HTMLElement,
+  ) {
+    this.room = scene.add.image(0, 0, 'mesa', '__BASE').setOrigin(0.5, 0);
+    this.table = scene.add.image(0, 0, 'mesa', 'tabla').setOrigin(0.5, 0);
     this.veil = scene.add.rectangle(0, 0, 1, 1, 0).setOrigin(0).setAlpha(0);
     this.reflection = scene.add.image(0, 0, 'ME', 'ME4').setVisible(false);
     this.glow = scene.add.circle(0, 0, 1, 0xffaa25, 0).setVisible(false);
-    this.actor = scene.add.image(0, 0, 'RA', 'RA1').setOrigin(0.5, 1);
-    this.curls = scene.add.graphics();
+    this.shadow = scene.add.ellipse(0, 0, 1, 1, 0x0b0306, 0.42);
+    this.actor = scene.add.image(0, 0, 'RB', 'RB3').setOrigin(0.5, 1);
     scene.events.on(Phaser.Scenes.Events.UPDATE, this.update, this);
     scene.scale.on(Phaser.Scale.Events.RESIZE, this.layout, this);
-    scene.events.once(Phaser.Scenes.Events.SHUTDOWN, () =>
-      scene.scale.off(Phaser.Scale.Events.RESIZE, this.layout, this),
-    );
-    scene.events.once(Phaser.Scenes.Events.SHUTDOWN, () =>
-      scene.events.off(Phaser.Scenes.Events.UPDATE, this.update, this),
-    );
+    scene.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
+      scene.scale.off(Phaser.Scale.Events.RESIZE, this.layout, this);
+      scene.events.off(Phaser.Scenes.Events.UPDATE, this.update, this);
+    });
   }
-  show(id: string, room = false, focus = false) {
-    this.exploring = room;
+  show(id: string, exploring = false, focus = false) {
+    this.exploring = exploring;
     this.focus = focus;
-    this.actor.setVisible(!room);
-    this.room.setVisible(!room);
-    this.curls.clear();
+    for (const item of [this.actor, this.room, this.table, this.shadow]) item.setVisible(!exploring);
     if (this.idle !== id) {
       this.idle = id;
       this.since = this.scene.time.now;
-      this.nextBlink = this.scene.time.now + 3200;
     }
     this.draw(this.frame(this.scene.time.now));
     this.layout();
@@ -92,7 +99,7 @@ export class Stage {
     if (lowMotion()) return this.idle;
     const elapsed = time - this.since;
     const steps: Record<string, string[]> = {
-      ira: ['RE4', 'RA8', 'ira', 'RC6'],
+      ira: ['RE4', 'RC6', 'ira', 'RC6'],
       ME5: ['ME1', 'ME3', 'ME5', 'ME6'],
       DE5: ['DE2', 'DE3', 'DE5', 'DE6'],
     };
@@ -100,6 +107,7 @@ export class Stage {
     if (sequence) return sequence[elapsed < 170 ? 0 : elapsed < 390 ? 1 : elapsed < 1880 ? 2 : 3];
     if (this.idle.endsWith('B5') && elapsed < 165) return this.idle[0] + 'B4';
     if (this.idle === 'AB3') return elapsed < 350 ? 'AB5' : elapsed < 660 ? 'AB6' : 'AB3';
+    if (impatient[this.idle] && elapsed > 18000 && elapsed % 30000 < 24000) return impatient[this.idle];
     return this.idle;
   }
   private draw(id: string) {
@@ -120,65 +128,35 @@ export class Stage {
   }
   layout() {
     const { width: w, height: h } = this.scene.scale.gameSize;
-    const tall = w < h * 0.85;
-    const bh = h * (tall ? 0.6 : 0.695);
-    const bw = Math.max(Math.min(w, bh * 2.18), bh * 1.78);
-    this.room.setPosition(w / 2, 0).setDisplaySize(bw, bh);
+    const view = stageLayout(w, h);
+    this.root.style.setProperty('--edge', view.edge + 'px');
+    this.root.style.setProperty('--actor', view.actorSize + 'px');
+    this.room.setPosition(w / 2, view.roomY).setScale(view.scale);
+    this.table
+      .setPosition(w / 2, view.edge)
+      .setDisplaySize(room.width * view.scale, Math.max(h - view.edge, this.table.height * view.scale));
     this.veil.setSize(w, h).setDisplaySize(w, h);
-    const y = bh * 0.656;
-    const height = Math.min(w * 0.84, y * (this.focus ? 1.13 : h < 530 ? 0.79 : 0.87));
-    const ratio = this.shown === 'ira' ? 1.6 : 1;
-    this.actor.setPosition(w / 2, y).setDisplaySize(height * ratio, height);
-    this.glow.setPosition(w / 2, y * 0.48).setRadius(height * 0.49);
+    const place = actorPlacement(this.shown, view);
+    const size = place.size * (this.focus ? 1.18 : 1);
+    const bottom = place.bottom + (size - place.size) * 0.3;
+    const { width: frameW, height: frameH } = this.actor.frame;
+    this.actor.setPosition(w / 2, bottom).setDisplaySize(size * place.ratio, size);
+    if (place.crop) this.actor.setCrop(0, 0, frameW, frameH * (1 - place.crop));
+    else this.actor.setCrop();
+    this.shadow.setPosition(w / 2, view.edge + size * 0.04).setDisplaySize(size * 0.86, size * 0.085);
+    this.glow.setPosition(w / 2, view.edge * 0.48).setRadius(size * 0.49);
     this.reflection
-      .setDisplaySize(height * 0.48, height * 0.48)
-      .setPosition(Math.min(w * 0.87, w / 2 + bw * 0.255), y * 0.49);
+      .setDisplaySize(size * 0.48, size * 0.48)
+      .setPosition(Math.min(w * 0.87, w / 2 + room.width * view.scale * 0.255), view.edge * 0.49);
   }
   private update(time: number) {
     if (this.exploring || lowMotion() || time - this.last < 32) return;
     this.last = time;
     const frame = this.frame(time);
-    if (!this.idle.endsWith('A1') && frame !== this.shown) {
+    if (frame !== this.shown) {
       this.draw(frame);
       this.layout();
     }
-    this.secondaryMotion(time);
-    if (this.idle.endsWith('A1')) {
-      if (time >= this.nextBlink + 145) {
-        this.draw(this.idle);
-        this.nextBlink = time + 3100 + Math.random() * 2200;
-      } else if (time >= this.nextBlink) this.draw(this.idle[0] + 'A2');
-    }
-  }
-  // Hebras trazadas aparte. Una curva corta acompaña la exhalación con retardo en la punta.
-  private secondaryMotion(time: number) {
-    const g = this.curls.clear();
-    if (this.idle !== 'RA1' && this.idle !== 'MA1') return;
-    const malena = this.idle === 'RA1';
-    const size = this.actor.displayHeight;
-    const phase = time * (malena ? 0.0018 : 0.00148);
-    const breath = Math.sin(phase);
-    const x = this.actor.x,
-      y = this.actor.y - size;
-    const swing = Math.sin(phase - 0.62);
-    for (const sign of [-1, 1]) {
-      const start = malena ? 0.205 : 0.213;
-      const off = sign * size;
-      const strand = new Phaser.Curves.CubicBezier(
-        new Phaser.Math.Vector2(x + off * start, y + 0.245 * size),
-        new Phaser.Math.Vector2(x + off * (0.28 + 0.007 * breath), y + 0.33 * size),
-        new Phaser.Math.Vector2(x + off * 0.25, y + 0.57 * size),
-        new Phaser.Math.Vector2(
-          x + off * ((malena ? 0.39 : 0.318) + 0.018 * swing),
-          y + size * (malena ? 0.508 + 0.012 * swing : 0.6 + 0.012 * swing),
-        ),
-      );
-      g.lineStyle(Math.max(0.8, size * 0.004), malena ? 0xba3e59 : 0xd29758, 0.63);
-      strand.draw(g, 16);
-    }
-    // La luz de la chimenea se desplaza por los hombros al respirar.
-    g.fillStyle(0xffcb83, 0.045 + 0.025 * breath);
-    g.fillEllipse(x - size * 0.235, y + size * (0.77 - 0.006 * breath), size * 0.1, size * 0.043);
   }
 }
 
