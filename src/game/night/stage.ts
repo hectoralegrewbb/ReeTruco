@@ -3,6 +3,7 @@ import type { Rival } from './story';
 import { actorPlacement, room, stageLayout } from './stageLayout';
 import './night.css';
 import './table.css';
+import './effects.css';
 
 const sheets = [
   'RA',
@@ -18,7 +19,14 @@ export const lowMotion = () => window.matchMedia('(prefers-reduced-motion: reduc
 export const asset = (id: string) => import.meta.env.BASE_URL + 'arte/' + id + '.webp';
 
 const cssImages = { hands: 'manos', room: 'sala', candle: 'vela', mate: 'mate', deck: 'mazo', sheet: 'anotador' };
-const impatient: Record<string, string> = { RB3: 'RF1', MB3: 'MD3', DB3: 'DE1' };
+const impatient: Record<string, string> = {
+  RB3: 'RF1',
+  MB3: 'MD3',
+  DB3: 'DE1',
+  RC4: 'RF1',
+  MB1: 'MD3',
+  DB2: 'DE1',
+};
 
 export function overlay(scene: Phaser.Scene) {
   const root = document.createElement('main');
@@ -58,6 +66,7 @@ export class Stage {
   private veil: Phaser.GameObjects.Rectangle;
   private shadow: Phaser.GameObjects.Ellipse;
   private actor: Portrait;
+  private ghost: Portrait;
   private reflection: Portrait;
   private glow: Phaser.GameObjects.Arc;
   private idle = '';
@@ -77,6 +86,7 @@ export class Stage {
     this.glow = scene.add.circle(0, 0, 1, 0xffaa25, 0).setVisible(false);
     this.shadow = scene.add.ellipse(0, 0, 1, 1, 0x0b0306, 0.42);
     this.actor = scene.add.image(0, 0, 'RB', 'RB3').setOrigin(0.5, 1);
+    this.ghost = scene.add.image(0, 0, 'RB', 'RB3').setOrigin(0.5, 1).setVisible(false);
     scene.events.on(Phaser.Scenes.Events.UPDATE, this.update, this);
     scene.scale.on(Phaser.Scale.Events.RESIZE, this.layout, this);
     scene.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
@@ -112,6 +122,7 @@ export class Stage {
   }
   private draw(id: string) {
     if (this.shown === id) return;
+    if (this.shown) this.crossfade();
     this.shown = id;
     pose(this.actor, id);
     const fury = ['ira', 'ME5', 'DE5'].includes(this.idle);
@@ -125,6 +136,18 @@ export class Stage {
     this.scene.tweens.add({ targets: this.veil, alpha: fury ? 0.85 : 0, duration: lowMotion() ? 1 : 230 });
     if (id === 'ME5')
       this.scene.tweens.add({ targets: this.reflection, alpha: 0.55, duration: lowMotion() ? 1 : 300 });
+  }
+  /** La pose anterior queda encima y se desvanece: evita el salto entre dibujos. */
+  private crossfade() {
+    this.scene.tweens.killTweensOf(this.ghost);
+    this.ghost.setVisible(false);
+    if (this.exploring || lowMotion()) return;
+    const { actor, ghost } = this;
+    ghost.setTexture(actor.texture.key, actor.frame.name).setPosition(actor.x, actor.y);
+    ghost.setDisplaySize(actor.displayWidth, actor.displayHeight).setAlpha(1).setVisible(true);
+    if (actor.isCropped) ghost.setCrop(0, 0, ghost.frame.width, ghost.frame.height * 0.92);
+    else ghost.setCrop();
+    this.scene.tweens.add({ targets: ghost, alpha: 0, duration: 130, onComplete: () => ghost.setVisible(false) });
   }
   layout() {
     const { width: w, height: h } = this.scene.scale.gameSize;

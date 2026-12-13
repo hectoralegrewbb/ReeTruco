@@ -1,0 +1,77 @@
+#game {
+  position: relative;
+  overflow: clip;
+}
+
+/* ── Cartel de canto ──────────────────────────── */
+.stamp {
+  position: absolute;
+  left: 50%;
+  top: 44%;
+  z-index: 20;
+  translate: -50% -50%;
+  padding: 0.25em 0.9em;
+  white-space: nowrap;
+  pointer-events: none;
+  font: 700 clamp(1.6rem, 6vmin, 3.8rem) Georgia, serif;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: #ffe9b8;
+  background: linear-gradient(90deg, transparent, #6d1024ee 18% 82%, transparent);
+  border-block: 2px solid #d9a441;
+  text-shadow: 0 0.08em 0 #2a0508, 0 0 0.5em #ff5a2a90;
+  animation: stamp 1.1s cubic-bezier(0.2, 1.4, 0.4, 1) both;
+}
+.stamp.us {
+  top: 60%;
+}
+@keyframes stamp {
+  0% {
+    opacity: 0;
+    scale: 1.8;
+  }
+  18%,
+  75% {
+    opacity: 1;
+    scale: 1;
+  }
+  100% {
+    opacity: 0;
+    scale: 0.96;
+    filter: blur(3px);
+  }
+}
+
+/* ── Cartas de la rival sobre la mesa ─────────── */
+.dorsos.onTable {
+  top: calc(var(--edge) + 2.4cqh);
+  right: auto;
+  left: calc(50cqw - var(--actor) * 0.42);
+}
+.dorsos.onTable i {
+  width: 5.4cqh;
+  box-shadow: 0 0.6cqh 1cqh #0a0305c0;
+  transform: perspective(30cqh) rotateX(38deg) rotate(-7deg);
+}
+.dorsos.onTable i + i {
+  transform: perspective(30cqh) rotateX(38deg) rotate(6deg);
+}
+@container (max-aspect-ratio: 17/20) {
+  .dorsos.onTable {
+    top: 8cqh;
+    right: 3.4cqw;
+    left: auto;
+  }
+  .dorsos.onTable i,
+  .dorsos.onTable i + i {
+    width: clamp(1.1rem, 2.8cqh, 2.2rem);
+    transform: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .stamp {
+    animation: stamp 1.1s linear both;
+    filter: none;
+  }
+}

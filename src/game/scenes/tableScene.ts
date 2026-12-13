@@ -25,6 +25,8 @@ import {
 import { Book } from '../night/book';
 import { Replay } from '../night/replay';
 import { Stage, overlay, cue, sound, anger, lowMotion } from '../night/stage';
+import { idlePose, playPose } from '../night/rivalHand';
+import { callLabel, fadeIn, shake, stamp } from '../night/effects';
 import { escapeText, face } from '../night/cards';
 import { icons, scoreSheet, tableProps, topBar } from '../night/hud';
 
@@ -56,6 +58,7 @@ export class TableScene extends Phaser.Scene {
   private book = new Book();
   private messages: string[] = [];
   private panel: Panel = 'intro';
+  private fadedPanel?: Panel;
   private previous: Panel = 'play';
   private aiThinking = false;
   private buttons: Button[] = [];
@@ -177,6 +180,10 @@ export class TableScene extends Phaser.Scene {
     });
   }
 
+  private get rivalCards() {
+    return this.match.hand.getView().remainingCards[1].length;
+  }
+
   private drawStage() {
     const panel = this.panel;
     const id =
@@ -204,7 +211,7 @@ export class TableScene extends Phaser.Scene {
                       : this.who === 'D'
                         ? 'DD6'
                         : 'MD2'
-                  : this.lastPose || this.who + 'B3';
+                  : this.lastPose || idlePose(this.who, this.rivalCards);
     this.stage.show(id, panel === 'room', this.seen && id === this.tell.pose);
     this.layer.dataset.fury = this.rage && panel === 'play' ? this.who : '';
     this.layer.classList.toggle('proof', this.evidence && panel === 'play');
@@ -267,7 +274,7 @@ export class TableScene extends Phaser.Scene {
               : 8;
       const pose =
         action.type === 'playCard'
-          ? this.who + 'B5'
+          ? playPose(this.who, this.rivalCards)
           : action.type === 'mazo'
             ? this.who + 'B6'
             : this.who === 'R'
@@ -275,6 +282,9 @@ export class TableScene extends Phaser.Scene {
               : this.who + 'C' + index;
       this.act(pose, 740);
     }
+    const call = callLabel(action, this.match.hand.getView().trucoPendingLevel ?? 2);
+    if (call) stamp(this.layer, call, action.player === rival);
+    if (action.type === 'truco') shake(this.layer);
     if (events.some((e) => e.type === 'trickResolved') && !this.done) {
       const side = this.match.hand.getView().trickResults.at(-1);
       if (side === 0) this.act({ R: 'RE4', M: 'MC9', D: 'DD2' }[this.who], 740);
@@ -492,6 +502,8 @@ export class TableScene extends Phaser.Scene {
   }
 
   private render(): void {
+    if (this.panel !== this.fadedPanel) fadeIn(this.layer);
+    this.fadedPanel = this.panel;
     this.buttons = [];
     this.drawStage();
     const n = this.night;
@@ -735,7 +747,7 @@ export class TableScene extends Phaser.Scene {
     if (focus)
       Array.from(this.layer.querySelectorAll('button'))
         .find((b) => b.ariaLabel === focus)
-        ?.focus();
+        ?.focus({ preventScroll: true });
   }
 
   private playArea() {
@@ -834,7 +846,7 @@ export class TableScene extends Phaser.Scene {
     const spoken =
       this.memo ||
       (this.peekText + ' ' + (this.match.handCount === 1 ? opening[this.who] : this.tell.remark)).trim();
-    return `<div class="dorsos" aria-label="${view.remainingCards[1].length} cartas rivales">${'<i></i>'.repeat(view.remainingCards[1].length)}</div>
+    return `<div class="dorsos ${view.remainingCards[1].length < 3 ? 'onTable' : ''}" aria-label="${view.remainingCards[1].length} cartas rivales">${'<i></i>'.repeat(view.remainingCards[1].length)}</div>
       <div class="evidence"></div><div class="speech">${escapeText(spoken)}</div>
       ${this.renderTricks()}
       <div class="log" aria-live="polite"><b>${headline}${n.bet ? ' · Alma en juego' : ''}</b> · ${escapeText(this.messages.join(' · '))}</div>
