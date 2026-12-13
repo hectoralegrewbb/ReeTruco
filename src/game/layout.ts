@@ -8,10 +8,21 @@ export interface CardSlot {
 
 const cardAspect = 1.5;
 
-/** Ubica una fila de cartas centrada, escalando según el lado más corto. */
-export function cardRow(count: number, viewWidth: number, viewHeight: number, centerY: number): CardSlot[] {
-  const width = Math.min(viewWidth / (count + 1), viewHeight * 0.18, 140);
-  const height = width * cardAspect;
+/** Tamaño de carta que entra en una fila de `count` y en `heightFrac` del alto. */
+export function cardSize(count: number, viewWidth: number, viewHeight: number, heightFrac: number) {
+  const width = Math.min(viewWidth / (count + 1), (viewHeight * heightFrac) / cardAspect, 130);
+  return { width, height: width * cardAspect };
+}
+
+/** Ubica una fila de cartas centrada. */
+export function cardRow(
+  count: number,
+  viewWidth: number,
+  viewHeight: number,
+  centerY: number,
+  heightFrac = 0.2,
+): CardSlot[] {
+  const { width, height } = cardSize(3, viewWidth, viewHeight, heightFrac);
   const gap = width * 0.15;
   const totalWidth = count * width + (count - 1) * gap;
   const startX = (viewWidth - totalWidth) / 2 + width / 2;
