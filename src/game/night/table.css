@@ -186,7 +186,8 @@
 .mate {
   background-image: var(--mate);
   height: 17cqh;
-  aspect-ratio: 122/164;
+  aspect-ratio: 280/328;
+  filter: drop-shadow(0 0 1.4cqh #ff3b1a66) drop-shadow(-0.4cqh 0.9cqh 0.7cqh #0a0305b0);
   left: max(11cqw, calc(50cqw - 60cqh));
   top: calc(var(--edge) - 10cqh);
 }
@@ -383,6 +384,17 @@
   box-shadow:
     0 4px 10px #0c0508a0,
     inset 0 0 0 1px #663b22;
+}
+.face.deck-M {
+  border-radius: 5%;
+  background: radial-gradient(ellipse, #f6efdc, #e9ddbd 75%, #c8b48a);
+}
+.face.deck-D {
+  background: radial-gradient(ellipse, #2b1a22, #150b10 68%, #060203);
+  box-shadow:
+    0 4px 12px #000c,
+    inset 0 0 0 1px #8a6a1f,
+    inset 0 0 14px #8e111670;
 }
 .face svg {
   display: block;

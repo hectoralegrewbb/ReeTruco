@@ -434,7 +434,7 @@ export class TableScene extends Phaser.Scene {
               .map((p) => {
                 const card = pair[p];
                 return card
-                  ? `<div class="played ${p ? 'them' : 'us'} ${result === p ? 'won' : ''} ${cardLabel(card) === this.lastPlayed ? 'fresh' : ''}">${face(card, true)}</div>`
+                  ? `<div class="played ${p ? 'them' : 'us'} ${result === p ? 'won' : ''} ${cardLabel(card) === this.lastPlayed ? 'fresh' : ''}">${face(card, this.who, true)}</div>`
                   : '<div></div>';
               })
               .join('') +
@@ -753,7 +753,7 @@ export class TableScene extends Phaser.Scene {
           },
           'card',
           !a || this.done || this.inspected,
-          face(card),
+          face(card, this.who),
         );
       })
       .join('');
