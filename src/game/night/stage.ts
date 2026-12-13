@@ -23,7 +23,7 @@ const impatient: Record<string, string> = {
   RB3: 'RF1',
   MB3: 'MD3',
   DB3: 'DE1',
-  RC4: 'RF1',
+  RE1: 'RF1',
   MB1: 'MD3',
   DB2: 'DE1',
 };
