@@ -1,0 +1,44 @@
+# ReeTruco · Una sola noche
+
+## 13 de diciembre de 2026 · Rama de prueba
+
+El menú arranca un duelo contra Malena o Melina, a 30 o 15 puntos. Alfredo reparte y explica las reglas. Los siete sellos representan momentos de una sola madrugada. Las reglas, el mazo, el orden de mano y los puntos los sigue resolviendo el motor existente.
+
+### Decisiones para probar
+
+- El reloj va de 00:00 a 05:00 con el mejor puntaje. El desenlace ocupa la última hora. Una revancha vuelve a abrir la misma noche. Pensar o explorar no consume tiempo.
+- Al cruzar un múltiplo de cinco se ofrece una pausa al cierre de la mano. Si se cruzan varios a la vez se agrupan. El final tiene prioridad. Se puede seguir sin explorar.
+- La rival elegida juega todo el partido principal. Una vez ganado, se puede elegir entre irse y quedarse. Sin gastar vidas se sale libre. Si se gastó alguna, la variante compartida requiere 60 de alma, descubrir una maniobra y encontrar el diario de Malena o el hilo de Melina.
+- La apuesta de 15 de alma es opcional al aceptar el vale cuatro. La rival acepta en esta versión. La falta en el séptimo sello conserva el cálculo del motor y suma el riesgo de alma. El pacto de descanso muestra una carta en la siguiente mano.
+- Mirar fijo repite un gesto. Las frases sobre bravas se verifican al cerrar la mano. Chamuyar cambia la propensión al farol durante esa mano. Una maniobra visible permite acusar durante 2,2 segundos. Hay señuelos. El resultado mueve el alma, sin manipular el reparto ni quitar puntos de truco.
+
+<details>
+<summary>Prueba interna de la ruta oculta de Alfredo</summary>
+
+La condición es provisional. Está aislada en la función canRescue de src/game/night/story.ts. Ganar contra cualquiera de las dos, examinar el reloj y el contrato, y acertar una acusación en ese partido. El orden es libre. Una victoria directa por falta sin pruebas no abre la ruta. Las notas de otra partida no cuentan.
+
+En la escena de cierre, elegir Preguntar por Alfredo. Se puede declinar. Aceptar inicia un duelo independiente contra el Diablo con el mismo objetivo. Se conserva el alma restante. Una derrota normal deja a Alfredo condenado. Ganar permite irse juntos.
+
+</details>
+
+### Mapa del cambio
+
+- src/game/scenes/menuScene.ts carga recursos y pasa la rival y las reglas a la mesa.
+- src/game/scenes/tableScene.ts conserva el ciclo de Phaser y consume la interfaz pública de TrucoMatch y BasicAi. Los botones de juego derivan de legalActions.
+- src/game/night/ contiene la historia, la libreta, la reconstrucción del descanso, el escenario, las caras de las cartas y los estilos.
+- public/arte/ contiene 21 láminas de tres columnas con 156 poses registrables, dos fondos fijos, la ira de Malena y las manos del jugador. Las secuencias usan una selección de las poses. El escenario responde a la preferencia de movimiento reducido.
+- tests/night.test.ts cubre los hitos, los finales, las pruebas, el alma, el reloj y la recuperación.
+
+### Datos locales
+
+La mesa conserva en memoria el puntaje, las cartas, los intentos, los hallazgos, la rival y el historial necesario para reconstruir el último descanso. Se descartan al reiniciar la partida o recargar. La libreta del navegador guarda las últimas 80 notas de ese origen en reetruco.libreta.v1. Solo el juego las consulta. Se eliminan desde Libreta → Borrar notas o al limpiar los datos del sitio. Si el almacenamiento falla se mantiene la copia en memoria. No se agregaron servicios, autenticación ni telemetría.
+
+### Verificación
+
+Ejecutar npm ci, npm test y npm run build. Para probar con npm run dev, elegir cada rival, rotar el equipo en mitad de una mano, jugar una carta y responder un canto. Revisar las bazas, el ajuste de 320, 768 y 1024 píxeles, el zoom y la reducción de movimiento. Abrir una pausa, recorrer la sala y volver sin perder puntos ni repetir mano. Verificar las rutas con y sin pruebas y que no se muestre el desafío durante el duelo común.
+
+### Pendiente
+
+- Validar la condición definitiva de Alfredo y balancear las frecuencias, el final compartido y el costo de las apuestas. El familiar y las señas regionales no están desarrollados en esta versión.
+- Sustituir los dorsos pintados de algunas poses por capas independientes. El conteo de dorsos en la interfaz y las cartas interactivas ya provienen del motor. Completar la animación articulada, los cuadros intermedios y el sonido ambiental.
+- Medir memoria y tiempos de carga en móviles físicos. Vite señala el tamaño del paquete JavaScript con Phaser.

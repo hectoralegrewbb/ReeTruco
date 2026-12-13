@@ -1,152 +1,829 @@
 import * as Phaser from 'phaser';
-import { BasicAi, type TrucoAi } from '../../ai/basicAi';
-import { normalRules, sameCard, TrucoMatch, type HandAction, type MatchEvent, type MatchRules } from '../../engine';
+import { BasicAi, initialCards, type TrucoAi } from '../../ai/basicAi';
+import {
+  normalRules,
+  calculateEnvido,
+  cardLabel,
+  sameCard,
+  type TrucoMatch,
+  type HandAction,
+  type MatchEvent,
+  type MatchRules,
+} from '../../engine';
 import { actionLabel, eventText } from '../labels';
-import { cardRow, cardSize } from '../layout';
-import { colors, fontFamily, textResolution } from '../theme';
-import { buttonGridHeight, createButtonGrid, type ButtonSpec } from '../views/buttonView';
-import { createCardView } from '../views/cardView';
+import {
+  Night,
+  canRescue,
+  names,
+  opening,
+  progress,
+  readTell,
+  relics,
+  type Sister,
+  type Tell,
+} from '../night/story';
+import { Book } from '../night/book';
+import { Replay } from '../night/replay';
+import { Stage, overlay, cue, sound, anger, lowMotion } from '../night/stage';
+import { escapeText, face } from '../night/cards';
 
-const human = 0;
-const rival = 1;
-const aiDelayMs = 850;
+const human = 0,
+  rival = 1;
+type Panel =
+  | 'play'
+  | 'intro'
+  | 'book'
+  | 'help'
+  | 'room'
+  | 'end'
+  | 'choice'
+  | 'offer'
+  | 'result'
+  | 'soul'
+  | 'quit'
+  | 'wager';
+type Button = { label: string; onTap: () => void; disabled?: boolean };
 
-/** Mesa en primera persona: vos abajo, Malena arriba, bazas en el centro. */
 export class TableScene extends Phaser.Scene {
   private match!: TrucoMatch;
   private ai!: TrucoAi;
-  private layer!: Phaser.GameObjects.Container;
+  private layer!: HTMLElement;
+  private stage!: Stage;
+  private night!: Night;
+  private replay!: Replay;
+  private book = new Book();
   private messages: string[] = [];
+  private panel: Panel = 'intro';
+  private previous: Panel = 'play';
   private aiThinking = false;
-
+  private buttons: Button[] = [];
+  private tell!: Tell;
+  private seen = false;
+  private evidence = false;
+  private inspected = false;
+  private accused = false;
+  private chamuyo = false;
+  private peekText = '';
+  private memo = '';
+  private lastPose = '';
+  private gesture?: Phaser.Time.TimerEvent;
+  private result: [string, string] = ['', ''];
+  private endingPose = '';
+  private checkpoint = { seal: 1, step: 0, caught: 0, used: false };
+  private clock = '00:00';
+  private lastPlayed = '';
+  private pan = 0;
+  private rage = false;
   constructor() {
     super('table');
   }
 
-  init(data: { rules?: MatchRules }): void {
-    this.match = new TrucoMatch({ rules: data.rules ?? normalRules });
-    this.ai = new BasicAi();
-    this.messages = ['Sos mano. Arrancá vos.'];
-    this.aiThinking = false;
+  init(data: { rules?: MatchRules; rival?: Sister }): void {
+    const rules = data.rules?.targetScore === 15 ? data.rules : normalRules;
+    this.night = new Night(data.rival === 'M' ? 'M' : 'R', rules.targetScore);
+    this.panel = 'intro';
+    this.pan = 0;
+    this.clock = '00:00';
+    this.newMatch(rules);
+  }
+
+  private newMatch(rules: MatchRules) {
+    this.replay = new Replay(rules);
+    this.match = this.replay.create();
+    this.night.checkpoint = 0;
+    if (this.who !== 'D') {
+      this.clock = '00:00';
+      this.night.caught = 0;
+      this.night.clues.clear();
+    }
+    this.night.seals = this.who === 'D' ? 7 : 1;
+    this.night.pause = this.night.usedBet = this.night.bet = this.night.peek = false;
+    this.checkpoint = { seal: this.night.seals, step: 0, caught: this.night.caught, used: false };
+    this.resetHand();
+  }
+
+  private get who() {
+    return this.night.rival;
+  }
+  private get name() {
+    return names[this.who];
+  }
+  private get done() {
+    return this.match.winner !== null || this.match.hand.isFinished;
+  }
+
+  private resetHand() {
+    this.clearPose();
+    this.aiThinking = this.seen = this.accused = this.chamuyo = this.inspected = false;
+    this.peekText = this.memo = this.lastPlayed = '';
+    const [us, them] = this.match.score;
+    this.ai = new BasicAi({
+      bluffChance: { R: 0.2, M: 0.105, D: 0.235 }[this.who] + (us - them >= 5 ? 0.09 : 0),
+    });
+    this.tell = readTell(
+      this.who,
+      initialCards(this.match.hand.getView(), rival),
+      this.night.seals,
+      us - them,
+      Math.random(),
+    );
+    this.messages = [this.match.hand.mano === human ? 'Sos mano.' : this.name + ' es mano.'];
+    if (this.night.peek) {
+      this.peekText = 'Viste el ' + cardLabel(this.match.hand.getView().remainingCards[1][0]) + '.';
+      this.night.peek = false;
+    }
   }
 
   create(): void {
-    this.layer = this.add.container();
+    this.layer = overlay(this);
+    this.stage = new Stage(this);
+    this.layer.onclick = (e) => {
+      const b = (e.target as Element).closest<HTMLButtonElement>('button[data-i]');
+      if (!b || b.disabled || !this.layer.contains(b)) return;
+      const cmd = this.buttons[Number(b.dataset.i)];
+      if (cmd && !cmd.disabled) {
+        if (cmd.label !== 'Silenciar') cue();
+        cmd.onTap();
+      }
+    };
     this.render();
-    this.scale.on(Phaser.Scale.Events.RESIZE, this.render, this);
-    this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => this.scale.off(Phaser.Scale.Events.RESIZE, this.render, this));
+    this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => this.clearPose());
+  }
+
+  private clearPose() {
+    this.gesture?.remove(false);
+    this.gesture = undefined;
+    this.evidence = this.rage = false;
+    this.lastPose = '';
+  }
+
+  private act(id: string, duration: number, evidence = false, fury = false) {
+    this.clearPose();
+    this.lastPose = id;
+    this.evidence = evidence;
+    this.rage = fury;
+    if (fury) cue(this.who === 'M' ? 103 : 66, 1.9);
+    this.gesture = this.time.delayedCall(duration, () => {
+      const needsRefresh = this.inspected || this.evidence || this.rage;
+      this.clearPose();
+      this.inspected = false;
+      if (this.panel === 'play') {
+        if (needsRefresh) this.render();
+        else this.drawStage();
+        this.scheduleAi();
+      }
+    });
+  }
+
+  private drawStage() {
+    const panel = this.panel;
+    const id =
+      panel === 'intro'
+        ? 'AB3'
+        : panel === 'help'
+          ? 'AC1'
+          : panel === 'offer'
+            ? 'DD4'
+            : panel === 'result'
+              ? this.endingPose
+              : panel === 'choice'
+                ? this.who === 'R'
+                  ? 'RE6'
+                  : 'MD2'
+                : panel === 'end'
+                  ? this.match.winner === 1
+                    ? this.who === 'R'
+                      ? 'RE3'
+                      : this.who === 'D'
+                        ? 'DD5'
+                        : 'MD1'
+                    : this.who === 'R'
+                      ? 'RE6'
+                      : this.who === 'D'
+                        ? 'DD6'
+                        : 'MD2'
+                  : this.lastPose || this.who + 'A1';
+    this.stage.show(id, panel === 'room', this.seen && id === this.tell.pose);
+    this.layer.dataset.fury = this.rage && panel === 'play' ? this.who : '';
+    this.layer.classList.toggle('proof', this.evidence && panel === 'play');
+    this.layer.classList.toggle('reading', this.seen && id === this.tell.pose);
+  }
+
+  private beginHand() {
+    this.panel = 'play';
+    // Las pistas físicas siempre preceden al turno, nunca corren detrás de un diálogo.
+    const trial =
+      this.night.seals >= 2 &&
+      (this.match.handCount % 3 === 0 || (!this.night.caught && this.night.checkpoint > 0));
+    const real = trial && (this.match.handCount % 3 !== 1 || this.who === 'D');
+    if (trial) {
+      this.inspected = true;
+      this.act(
+        real ? { R: 'RC5', M: 'MB9', D: 'DB9' }[this.who] : { R: 'RC3', M: 'MB7', D: 'DB7' }[this.who],
+        2200,
+        real,
+      );
+    } else this.act(this.match.handCount === 1 ? this.who + 'A1' : this.tell.pose, 900);
+    this.render();
+    if (!lowMotion()) {
+      this.layer.querySelectorAll('.hand button, .dorsos i').forEach((card, index) => {
+        const ours = index >= 3;
+        const delay = ((index % 3) * 2 + Number(ours !== (this.match.hand.mano === 0))) * 66;
+        card.animate(
+          [
+            { opacity: 0, transform: 'translateY(' + (ours ? '-25vh' : '10vh') + ') rotate(-20deg)' },
+            { opacity: 1, transform: 'none' },
+          ],
+          { duration: 230, delay, fill: 'backwards', easing: 'ease-out' },
+        );
+      });
+    }
+    this.scheduleAi();
   }
 
   private applyAction(action: HandAction): void {
-    this.log(this.match.apply(action));
+    if (this.panel !== 'play' || this.done || this.inspected || !this.match.hand.isLegal(action)) return;
+    const wasFalta = this.match.hand.getView().envidoChain.includes('faltaEnvido');
+    const events = this.match.apply(action);
+    this.replay.add(action);
+    this.clearPose();
+    this.inspected = false;
+    if (action.type === 'playCard') cue(165, 0.08);
+    this.lastPlayed = action.type === 'playCard' ? cardLabel(action.card) : '';
+    this.log(events);
+    const n = this.night;
+    if (action.player === rival) {
+      if (action.type === 'truco') cue(132, 0.26);
+      const level = this.match.hand.getView().trucoPendingLevel ?? 2;
+      const index =
+        action.type === 'envido'
+          ? ['envido', 'realEnvido', 'faltaEnvido'].indexOf(action.call) + 1
+          : action.type === 'truco'
+            ? level + 2
+            : action.type === 'quiero'
+              ? 7
+              : 8;
+      const pose =
+        action.type === 'playCard'
+          ? this.who + 'B5'
+          : action.type === 'mazo'
+            ? this.who + 'B6'
+            : this.who === 'R'
+              ? 'RD' + Math.max(1, index - 2)
+              : this.who + 'C' + index;
+      this.act(pose, 740);
+    }
+    if (events.some((e) => e.type === 'trickResolved') && !this.done) {
+      const side = this.match.hand.getView().trickResults.at(-1);
+      if (side === 0) this.act({ R: 'RA8', M: 'MA5', D: 'DA6' }[this.who], 740);
+      if (side === 1) this.act({ R: 'RE2', M: 'MA7', D: 'DA7' }[this.who], 740);
+    }
+    const final = events.find((e) => e.type === 'handFinished');
+    const envido = events.find((e) => e.type === 'envidoResolved');
+    if (envido?.accepted && wasFalta && n.seals === 7 && envido.winner === 1)
+      n.changeSoul(-(n.goal - this.match.score[0]));
+    const p = progress(this.match.score, n.goal, this.who === 'D');
+    if (this.clock < p.time) this.clock = p.time;
+    if (this.done) {
+      const wonBy = this.match.winner ?? final!.winner;
+      n.closeHand(this.match.score, this.match.winner, wonBy);
+      const cards = initialCards(this.match.hand.getView(), rival).map(cardLabel).join(', ');
+      this.memo = this.tell.evidence + ' · ' + cards;
+      const claim =
+        this.match.handCount === 1 && !this.seen
+          ? ''
+          : this.tell.remark + ' · ' + (this.tell.honest ? 'Verdad' : 'Farol') + ' · ';
+      this.book.write(this.name + ' · ' + claim + this.tell.evidence + ' · ' + cards);
+      if (n.pause) {
+        this.replay.checkpoint();
+        this.checkpoint = { seal: n.seals, step: n.checkpoint, caught: n.caught, used: n.usedBet };
+      }
+      const big = wonBy === 0 && (this.match.winner === 0 || (final?.points ?? 0) >= 3);
+      if (big) this.act(anger[this.who], 2100, false, true);
+      else this.act(this.who === 'R' ? (wonBy ? 'RE2' : 'RE4') : this.who + (wonBy ? 'D1' : 'D2'), 950);
+    } else if (events.some((e) => e.type === 'trucoAccepted' && e.level === 4) && !n.usedBet)
+      this.panel = 'wager';
+    if (n.soul === 0) this.exhaust();
     this.render();
     this.scheduleAi();
   }
 
   private scheduleAi(): void {
     const hand = this.match.hand;
-    if (this.match.winner !== null || hand.isFinished || hand.actor !== rival || this.aiThinking) return;
+    if (
+      this.done ||
+      this.panel !== 'play' ||
+      hand.actor !== rival ||
+      this.aiThinking ||
+      this.inspected ||
+      this.evidence ||
+      this.rage
+    )
+      return;
     this.aiThinking = true;
-    this.time.delayedCall(aiDelayMs, () => {
+    this.time.delayedCall(this.who === 'M' ? 1050 : 820, () => {
+      if (hand !== this.match.hand) return;
       this.aiThinking = false;
-      if (hand !== this.match.hand || hand.actor !== rival) return;
+      if (this.panel !== 'play' || this.done || hand.actor !== rival || this.evidence || this.rage) return;
       this.applyAction(this.ai.decide(hand.getView(), hand.legalActions(rival), rival));
     });
   }
 
   private nextHand(): void {
+    if (!this.done || this.match.winner !== null) return;
     this.match.startNextHand();
-    this.messages = [this.match.hand.mano === human ? 'Sos mano.' : 'Malena es mano.'];
-    this.render();
-    this.scheduleAi();
+    this.replay.next();
+    this.night.pause = false;
+    this.resetHand();
+    this.beginHand();
   }
 
   private log(events: MatchEvent[]): void {
     for (const event of events) {
       if (event.type === 'scoreChanged') continue;
-      const text = event.type === 'matchFinished'
-        ? (event.winner === human ? '¡Ganaste el partido! Tu alma sigue siendo tuya.' : 'Malena se quedó con tu alma...')
-        : eventText(event);
-      if (text) this.messages.push(text);
+      const text =
+        event.type === 'matchFinished'
+          ? event.winner === 0
+            ? 'Ganaste el partido.'
+            : this.name + ' ganó el partido.'
+          : event.type === 'trickResolved'
+            ? event.result === 'parda'
+              ? 'Parda.'
+              : event.result === 0
+                ? 'Ganaste la baza.'
+                : this.name + ' ganó la baza.'
+            : event.type === 'cardPlayed'
+              ? (event.player === 0 ? 'Jugaste ' : this.name + ' jugó ') + cardLabel(event.card)
+              : eventText(event);
+      if (text)
+        this.messages.push(
+          text
+            .replaceAll('Malena', this.name)
+            .replace('Falta envido', this.night.seals === 7 ? 'Falta del alma' : 'Falta envido'),
+        );
     }
     this.messages = this.messages.slice(-2);
   }
 
-  private render(): void {
-    this.layer.removeAll(true);
-    const { width, height } = this.scale.gameSize;
-    const unit = Math.min(width, height);
+  private open(panel: Panel) {
+    this.panel = panel;
+    this.render();
+    this.scheduleAi();
+  }
+  private popup(panel: Panel) {
+    if (this.inspected || this.rage) return;
+    this.previous = this.panel;
+    this.open(panel);
+  }
+  private exhaust() {
+    this.clearPose();
+    this.night.attempts--;
+    if (this.night.attempts <= 0)
+      this.finish(
+        ['La condena', 'Alfredo baja la mirada. Ahora hay otra silla de este lado del contrato.'],
+        'AE1',
+      );
+    else this.panel = 'soul';
+  }
+  private revive() {
+    const n = this.night;
+    n.soul = 100;
+    n.pause = n.bet = n.peek = false;
+    this.match = this.replay.restore();
+    this.clock = progress(this.match.score, n.goal, this.who === 'D').time;
+    n.checkpoint = this.checkpoint.step;
+    n.seals = this.checkpoint.seal;
+    n.caught = this.checkpoint.caught;
+    n.usedBet = this.checkpoint.used;
+    this.resetHand();
+    this.beginHand();
+  }
+  private finish(ending: [string, string], id: string) {
+    if (this.night.attempts > 0) this.clock = '06:00';
+    this.result = ending;
+    this.endingPose = id;
+    this.panel = 'result';
+    this.book.write(ending.join(' · '));
+    this.render();
+  }
+  private choose(stay: boolean) {
+    this.finish(this.night.ending(stay), this.who === 'R' ? (stay ? 'RF6' : 'RF5') : stay ? 'MD5' : 'MD6');
+  }
+  private rescue() {
+    if (!canRescue(this.night, this.match.winner)) return;
+    this.night.startRescue();
+    this.newMatch(this.match.rules);
+    this.beginHand();
+  }
+  private cmd(label: string, onTap: () => void, cls = '', disabled = false, body?: string, style = '') {
+    const i = this.buttons.push({ label, onTap, disabled }) - 1;
+    return `<button data-i="${i}" aria-label="${escapeText(label)}" class="${cls}" ${disabled ? 'disabled' : ''} style="${style}">${body ?? escapeText(label)}</button>`;
+  }
+  private renderTricks(width: number, height: number): string {
     const view = this.match.hand.getView();
-    const [myScore, herScore] = this.match.score;
-
-    this.layer.add(this.add.text(width / 2, height * 0.02,
-      `Vos ${myScore}  ·  Malena ${herScore}   (a ${this.match.rules.targetScore})`, {
-        fontFamily, resolution: textResolution, fontSize: `${Math.round(unit * 0.042)}px`, color: colors.text,
-      }).setOrigin(0.5, 0));
-
-    // Cartas de Malena, boca abajo.
-    cardRow(view.remainingCards[rival].length, width, height, height * 0.14, 0.13)
-      .forEach((slot) => this.layer.add(createCardView(this, slot, null)));
-
-    this.renderTricks(width, height);
-
-    // De abajo hacia arriba: tus cartas, botones, mensajes.
-    const handSlots = cardRow(view.remainingCards[human].length, width, height, 0, 0.2);
-    const cardHeight = handSlots[0]?.height ?? cardSize(3, width, height, 0.2).height;
-    const handY = height - cardHeight / 2 - height * 0.02;
-    const specs = this.buttonSpecs();
-    const buttonHeight = Math.min(height * 0.05, 44);
-    const gridWidth = Math.min(width * 0.96, 640);
-    const gridTop = handY - cardHeight / 2 - height * 0.02 - buttonGridHeight(specs.length, gridWidth, buttonHeight);
-    this.layer.add(createButtonGrid(this, specs, width / 2, gridTop, gridWidth, buttonHeight));
-
-    this.layer.add(this.add.text(width / 2, gridTop - height * 0.01, this.messages.join('\n'), {
-      fontFamily, resolution: textResolution, fontSize: `${Math.round(unit * 0.04)}px`, color: colors.text, align: 'center',
-      wordWrap: { width: width * 0.92 },
-    }).setOrigin(0.5, 1));
-
-    // Tus cartas: se tocan para jugarlas.
-    const playable = this.match.hand.legalActions(human).filter((a) => a.type === 'playCard');
-    handSlots.forEach((slot, i) => {
-      const card = view.remainingCards[human][i];
-      const action = playable.find((a) => a.type === 'playCard' && sameCard(a.card, card));
-      this.layer.add(createCardView(this, { ...slot, y: handY }, card, action ? () => this.applyAction(action) : undefined));
-    });
+    return (
+      '<div class="tricks" data-narrow="' +
+      (width < height) +
+      '">' +
+      view.tricks
+        .map((pair, i) => {
+          const result = view.trickResults[i];
+          return (
+            '<div class="pair">' +
+            ([1, 0] as const)
+              .map((p) => {
+                const card = pair[p];
+                return card
+                  ? `<div class="played ${p ? 'them' : 'us'} ${result === p ? 'won' : ''} ${cardLabel(card) === this.lastPlayed ? 'fresh' : ''}">${face(card, true)}</div>`
+                  : '<div></div>';
+              })
+              .join('') +
+            '</div>'
+          );
+        })
+        .join('') +
+      '</div>'
+    );
   }
 
-  private renderTricks(width: number, height: number): void {
-    const { width: cardWidth } = cardSize(3, width, height, 0.13);
-    const view = this.match.hand.getView();
-    view.tricks.forEach((trick, i) => {
-      const x = width / 2 + (i - 1) * cardWidth * 1.3;
-      const result = view.trickResults[i];
-      const slots = [
-        { y: height * 0.42, card: trick[human], winner: result === human },
-        { y: height * 0.29, card: trick[rival], winner: result === rival },
+  private buttonSpecs(): Button[] {
+    if (this.match.winner !== null)
+      return [
+        {
+          label: 'Ver desenlace',
+          onTap: () => {
+            this.clearPose();
+            this.open('end');
+          },
+        },
       ];
-      for (const { y, card, winner } of slots) {
-        if (!card) continue;
-        const view = createCardView(this, { x, y, width: cardWidth, height: cardWidth * 1.5 }, card);
-        if (result !== undefined && !winner) view.setAlpha(0.5);
-        this.layer.add(view);
-      }
-    });
+    if (this.done)
+      return [
+        ...(this.night.pause
+          ? [
+              {
+                label: 'Explorar',
+                onTap: () => {
+                  this.clearPose();
+                  this.memo = 'Buscá pistas antes de seguir jugando.';
+                  this.open('room');
+                },
+              },
+            ]
+          : []),
+        { label: 'Siguiente mano', onTap: () => this.nextHand() },
+      ];
+    const view = this.match.hand.getView();
+    return this.match.hand
+      .legalActions(human)
+      .filter((a) => a.type !== 'playCard')
+      .map((a) => {
+        const label = actionLabel(
+          a,
+          (view.trucoPendingLevel ?? view.trucoLevel) + 1,
+          view.pendingCall?.kind === 'truco',
+        );
+        return {
+          label: this.night.seals === 7 && label === 'Falta envido' ? 'Falta del alma' : label,
+          onTap: () => this.applyAction(a),
+        };
+      });
   }
 
-  private buttonSpecs(): ButtonSpec[] {
-    if (this.match.winner !== null) {
-      return [{ label: 'Volver al menú', onTap: () => this.scene.start('menu') }];
+  private render(): void {
+    this.buttons = [];
+    this.drawStage();
+    const n = this.night;
+    const cmd = this.cmd.bind(this);
+    const back = () => this.open(this.previous);
+    const exit = () => this.scene.start('menu');
+    const box = (title: string, content: string, buttons: string, cls = '') =>
+      `<section class="panel ${cls}"><h2>${escapeText(title)}</h2><div class="copy">${content}</div><div class="row">${buttons}</div></section>`;
+    const header = `<header><span><b>Vos &nbsp;${this.match.score[0]}</b><small>Alma ${n.soul} · ${n.attempts} vidas</small></span>
+      <span><b>${this.clock}</b><small>Sello ${n.seals}/7</small></span>
+      <span><b>${this.match.score[1]} &nbsp;${this.name}</b><small>A ${n.goal} · Mano ${this.match.handCount}</small></span></header>`;
+    let area = '';
+    switch (this.panel) {
+      case 'intro':
+        area = box(
+          'Don Alfredo',
+          '«Bienvenido al limbo. Soy el que reparte. Tenés hasta el alba para recuperar tu alma. El reloj solo avanza cuando se anotan puntos.»<p>Primero a ' +
+            n.goal +
+            '. Sin flor. Cada cinco puntos podés levantarte al terminar la mano.</p>',
+          cmd('Cómo jugar', () => this.popup('help')) + cmd('Que reparta', () => this.beginHand(), 'gold'),
+        );
+        break;
+      case 'help':
+        area = box(
+          'Don Alfredo',
+          `«Dos bazas y te llevás la mano. Si empatan la primera, decide la próxima que tenga ganador. Con tres pardas gana quien es mano.»
+        <p><b>Tu envido · ${calculateEnvido(initialCards(this.match.hand.getView(), 0))}</b> — Dos del mismo palo suman 20 más sus tantos. Las figuras valen cero. Cantá antes de tirar tu primera carta.</p>
+        <p>Las bravas mandan. De mayor a menor, ancho de espada, ancho de basto, siete de espada y siete de oro. Siguen 3, 2, anchos falsos, 12, 11, 10, otros 7, 6, 5 y 4.</p>
+        <p>Mirar fijo repite un gesto. Puede mentir. Para acusar buscá un naipe que se desliza junto a la muñeca. Acertar recupera 10 de alma y errar cuesta 10.</p>
+        <p>Al llegar a cero gastás una vida y volvés al último descanso. Con tres agotadas perdés tu alma. En el séptimo sello perder una falta querida cuesta también el alma equivalente a los puntos que te faltan.</p>`,
+          cmd('Volver', back, 'gold'),
+          'long',
+        );
+        break;
+      case 'book':
+        area = box(
+          'La libreta',
+          (this.book.temporary
+            ? 'Solo disponible en esta sesión. '
+            : 'En este dispositivo · últimas 80 notas.') +
+            (this.book.notes.length
+              ? this.book.notes.map((s) => '<p>' + escapeText(s) + '</p>').join('')
+              : '<p>Al terminar la primera mano, compará lo que dijo con lo que tenía.</p>'),
+          cmd(
+            'Borrar notas',
+            () => {
+              if (window.confirm('¿Borrar toda la libreta de este dispositivo?')) {
+                this.book.clear();
+                this.render();
+              }
+            },
+            '',
+            !this.book.notes.length,
+          ) + cmd('Volver', back, 'gold'),
+          'long',
+        );
+        break;
+      case 'quit':
+        area = box(
+          '¿Abandonás la mesa?',
+          'Perdés el avance de esta partida. Conservás las notas.',
+          cmd('Salir', exit) + cmd('Seguir', back, 'gold'),
+        );
+        break;
+      case 'wager':
+        area = box(
+          'Vale cuatro querido',
+          'Una vez por partido podés apostar también 15 de alma. La mano sigue valiendo cuatro puntos.',
+          cmd('Paso', () => this.open('play')) +
+            cmd(
+              'Me juego el alma',
+              () => {
+                n.bet = n.usedBet = true;
+                this.open('play');
+              },
+              'gold',
+            ),
+        );
+        break;
+      case 'soul':
+        area = box(
+          'Se apagó tu alma',
+          'Quedan ' + n.attempts + ' vidas. Alfredo te devuelve al último descanso o al comienzo del duelo.',
+          cmd('Volver con 100 de alma', () => this.revive(), 'gold'),
+        );
+        break;
+      case 'room':
+        area =
+          '<div class="pan"><div class="room">' +
+          relics
+            .map((r, i) =>
+              cmd(
+                (n.clues.has(i) ? '✓ ' : '✦ ') + r.title,
+                () => {
+                  if (!n.clues.has(i)) this.book.write(r.text);
+                  n.clues.add(i);
+                  this.memo = r.text;
+                  this.render();
+                },
+                'spot',
+                false,
+                undefined,
+                'left:' + r.x + '%;top:' + r.y + '%',
+              ),
+            )
+            .join('') +
+          '</div></div>' +
+          cmd(
+            'Mover la vista',
+            () => {
+              const strip = this.layer.querySelector('.pan')!;
+              strip.scrollLeft =
+                strip.scrollLeft >= strip.scrollWidth - strip.clientWidth - 3
+                  ? 0
+                  : strip.scrollLeft + strip.clientWidth * 0.75;
+            },
+            'panButton',
+            false,
+            'Deslizar ↔',
+          ) +
+          box(
+            'La pulpería',
+            escapeText(this.memo),
+            cmd(
+              n.peek ? 'Pacto aceptado' : 'Ver una carta · −10',
+              () => {
+                n.changeSoul(-10);
+                n.peek = true;
+                this.memo = 'En la próxima mano vas a ver una de sus cartas.';
+                this.render();
+              },
+              '',
+              n.peek || n.soul <= 10,
+            ) + cmd('Volver a la mesa', () => this.nextHand(), 'gold'),
+            'explore',
+          );
+        break;
+      case 'end':
+        if (this.who === 'D') {
+          const freed = this.match.winner === 0;
+          area = box(
+            freed ? 'El contrato se rompe' : 'La casa cobra',
+            freed
+              ? 'Alfredo puede cruzar la puerta con vos.'
+              : 'El Diablo se queda con el crupier. Tu libertad sigue en pie.',
+            cmd(
+              'Continuar',
+              () =>
+                this.finish(
+                  freed
+                    ? [
+                        'Dos al amanecer',
+                        '«La primera ronda la pago yo, pibe.» Alfredo deja el mazo y te sigue a la calle.',
+                      ]
+                    : ['Una sola sombra', 'Cruzás la puerta. Del otro lado, Alfredo vuelve a repartir.'],
+                  freed ? 'AE6' : 'AD6',
+                ),
+              'gold',
+            ),
+          );
+        } else if (this.match.winner === 0) {
+          const unlocked = canRescue(n, this.match.winner);
+          area = box(
+            'El séptimo sello',
+            unlocked
+              ? 'El reloj da una campanada. Alfredo mira el contrato. «Vos también viste cómo lo hizo.»'
+              : 'El contrato se abre. ' + this.name + ' espera tu decisión.',
+            cmd('Decidir mi destino', () => this.open('choice'), 'gold') +
+              (unlocked ? cmd('Preguntar por Alfredo', () => this.open('offer')) : ''),
+          );
+        } else {
+          area = box(
+            'La deuda sigue',
+            'Te quedan ' + n.soul + ' de alma. Podés pedir revancha en esta misma noche.',
+            cmd('Abandonar', exit) +
+              cmd(
+                'Revancha',
+                () => {
+                  this.newMatch(this.match.rules);
+                  this.beginHand();
+                },
+                'gold',
+              ),
+          );
+        }
+        break;
+      case 'offer':
+        area = box(
+          'La última cláusula',
+          '«Un partido más, por el alma del crupier. La tuya ya es libre.»',
+          cmd('Declinar', () => this.open('choice')) + cmd('Retar al Diablo', () => this.rescue(), 'gold'),
+        );
+        break;
+      case 'choice':
+        area = box(
+          'Antes del alba',
+          this.who === 'M'
+            ? '«Si te vas ahora… ¿te vas a acordar de mí?»'
+            : '«Ya ganaste. ¿Y si te quedás por gusto?»',
+          cmd('Irme', () => this.choose(false), 'gold') + cmd('Quedarme', () => this.choose(true)),
+        );
+        break;
+      case 'result':
+        area = box(this.result[0], escapeText(this.result[1]), cmd('Volver al inicio', exit, 'gold'));
+        break;
+      case 'play':
+        area = this.playArea();
     }
-    const hand = this.match.hand;
-    if (hand.isFinished) return [{ label: 'Siguiente mano', onTap: () => this.nextHand() }];
+    this.layer.dataset.panel = this.panel;
+    const focus =
+      this.layer.contains(document.activeElement) && document.activeElement?.matches(':focus-visible')
+        ? document.activeElement.getAttribute('aria-label')
+        : null;
+    const strip = this.layer.querySelector('.pan');
+    if (strip) this.pan = strip.scrollLeft;
+    this.layer.innerHTML = '<div class="atmosphere"><i></i><i></i><i></i></div>' + header + area;
+    const room = this.layer.querySelector('.pan');
+    if (room) room.scrollLeft = this.pan;
+    if (focus)
+      Array.from(this.layer.querySelectorAll('button'))
+        .find((b) => b.ariaLabel === focus)
+        ?.focus();
+  }
 
-    const view = hand.getView();
-    const nextTrucoLevel = (view.trucoPendingLevel ?? view.trucoLevel) + 1;
-    return hand.legalActions(human)
-      .filter((action) => action.type !== 'playCard')
-      .map((action) => ({
-        label: actionLabel(action, nextTrucoLevel, view.pendingCall?.kind === 'truco'),
-        onTap: () => this.applyAction(action),
-      }));
+  private playArea() {
+    const n = this.night,
+      cmd = this.cmd.bind(this);
+    const view = this.match.hand.getView(),
+      legal = this.match.hand.legalActions(0);
+    const cards = view.remainingCards[0]
+      .map((card) => {
+        const a = legal.find((x) => x.type === 'playCard' && sameCard(x.card, card));
+        return cmd(
+          cardLabel(card),
+          () => {
+            if (a) this.applyAction(a);
+          },
+          'card',
+          !a || this.done || this.inspected,
+          face(card),
+        );
+      })
+      .join('');
+    const { width, height } = this.scale.gameSize;
+    const actions = this.buttonSpecs()
+      .map((b) =>
+        cmd(
+          b.label,
+          b.onTap,
+          b.label === 'Quiero' || b.label === 'Explorar' || b.label === 'Truco' || this.done ? 'gold' : '',
+          this.inspected,
+        ),
+      )
+      .join('');
+    const lock = this.inspected || this.rage;
+    const menu =
+      cmd('Alfredo', () => this.popup('help'), '', lock) +
+      cmd('Libreta', () => this.popup('book'), '', lock) +
+      cmd(sound() ? 'Silenciar' : 'Sonido', () => {
+        sound(!sound());
+        this.render();
+      }) +
+      cmd('Salir', () => this.popup('quit'), '', lock);
+    const skills = this.done
+      ? ''
+      : cmd(
+          'Mirar fijo · −3',
+          () => {
+            if (this.evidence) return;
+            n.changeSoul(-3);
+            this.seen = true;
+            this.act(this.tell.pose, 1850);
+            this.memo = this.tell.remark;
+            if (n.soul === 0) this.exhaust();
+            this.render();
+          },
+          '',
+          this.seen || view.actor !== 0 || (this.inspected && !!this.gesture),
+        ) +
+        cmd(
+          'Chamuyar',
+          () => {
+            this.chamuyo = true;
+            this.ai = new BasicAi({ bluffChance: this.who === 'R' ? 0.36 : 0.03 });
+            this.memo = '«Tengo el ancho.» ' + (this.who === 'R' ? 'Malena se ríe.' : 'Te mira en silencio.');
+            this.act({ R: 'RA6', M: 'MC9', D: 'DA5' }[this.who], 880);
+            this.render();
+          },
+          '',
+          this.chamuyo || view.actor !== 0 || (this.inspected && !!this.gesture),
+        ) +
+        cmd(
+          'Acusar',
+          () => {
+            if (this.accused || this.done || this.rage) return;
+            const proof = this.evidence;
+            this.accused = true;
+            this.inspected = false;
+            n.accuse(proof);
+            this.memo = proof ? '¡La carta se movió! +10 de alma.' : 'Sin pruebas. −10 de alma.';
+            this.book.write(this.name + ' · ' + this.memo);
+            this.act(
+              proof ? anger[this.who] : { R: 'RC6', M: 'MA8', D: 'DC9' }[this.who],
+              proof ? 2100 : 800,
+              false,
+              proof,
+            );
+            if (n.soul === 0) this.exhaust();
+            this.render();
+            this.scheduleAi();
+          },
+          '',
+          this.accused,
+        );
+    const headline = this.inspected
+      ? 'Observá las manos'
+      : this.done
+        ? n.pause
+          ? 'Descanso disponible'
+          : 'Mano cerrada'
+        : view.actor === 1
+          ? this.name + ' piensa…'
+          : view.pendingCall
+            ? 'Respondé al canto'
+            : 'Tu turno';
+    const spoken =
+      this.memo ||
+      (this.peekText + ' ' + (this.match.handCount === 1 ? opening[this.who] : this.tell.remark)).trim();
+    return `<nav>${menu}</nav><div class="dorsos" aria-label="${view.remainingCards[1].length} cartas rivales">${'<i></i>'.repeat(view.remainingCards[1].length)}</div>
+      <div class="evidence"></div><div class="speech">${escapeText(spoken)}</div>
+      ${this.renderTricks(width, height)}
+      <div class="log" aria-live="polite"><b>${headline}${n.bet ? ' · Alma en juego' : ''}</b> · ${escapeText(this.messages.join(' · '))}</div>
+      <div class="skills row">${skills}</div>
+      <div class="actions row">${actions}</div><div class="hand">${cards}</div>`;
   }
 }
