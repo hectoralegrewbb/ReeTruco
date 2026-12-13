@@ -1,4 +1,5 @@
 import * as Phaser from 'phaser';
+import { MenuScene } from './game/scenes/menuScene';
 import { TableScene } from './game/scenes/tableScene';
 
 new Phaser.Game({
@@ -11,5 +12,5 @@ new Phaser.Game({
     width: window.innerWidth,
     height: window.innerHeight,
   },
-  scene: [TableScene],
+  scene: [MenuScene, TableScene],
 });

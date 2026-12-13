@@ -11,6 +11,11 @@ npm test           # tests del motor
 npm run build      # typecheck + build a dist/
 ```
 
+## Probar en el celu
+
+Cada push a `main` corre los tests y publica el juego en GitHub Pages:
+https://hectoralegrewbb.github.io/ReeTruco/
+
 ## Estructura
 
 - `src/engine/` motor de truco puro, sin Phaser (testeable aislado)
@@ -18,7 +23,8 @@ npm run build      # typecheck + build a dist/
   - `envido.ts` tantos y cadena de cantos · `tricks.ts` bazas y pardas
   - `rules.ts` puntaje a 30 (malas/buenas) o 15, falta envido
   - `hand.ts` una mano como máquina de estados · `match.ts` el partido
-- `src/game/` capa Phaser (escenas, layout)
+- `src/ai/` rivales controlados por la máquina (`BasicAi`, heurística sin trampas)
+- `src/game/` capa Phaser: `scenes/` (menú, mesa), `views/` (carta, botones), `labels.ts`, `theme.ts`, `layout.ts`
 - `tests/` Vitest
 
 Sin flor, por diseño.
