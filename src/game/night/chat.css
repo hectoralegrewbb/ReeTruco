@@ -193,3 +193,11 @@
     animation: none;
   }
 }
+@media (prefers-reduced-motion: no-preference) {
+  .night[data-door='yes'] .magic::before {
+    animation: passingShadow 260ms ease-in-out;
+  }
+}
+@keyframes passingShadow {
+  50% { opacity: 0.12; }
+}

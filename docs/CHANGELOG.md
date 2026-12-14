@@ -1,5 +1,14 @@
 # ReeTruco · Una sola noche
 
+## 14 de diciembre de 2026 · Humor infernal
+
+- Se agregan seis réplicas por voz para Malena, Melina, Don Alfredo y el Diablo en español, inglés, portugués, italiano y japonés. Los comentarios automáticos dejan dos manos completas entre remates. Se descartan si interfieren con una pista física o un canto. El diálogo elegido conserva su respuesta.
+- Perder una mano de un punto permite elegir «¡Andate al diablo!» en la siguiente. El saludo del Diablo depende de haberlo llamado y de llegar al duelo por los medios normales. El saco de Alfredo puede aparecer cuando falta un punto para liberarlo.
+- Las afirmaciones sobre un 2 o más se alternan con las de las cuatro bravas. La libreta evalúa la frase vista al cierre. Leer un farol sobre el 2 permite reclamarlo sin usar Acusar. Las escenas especiales no alteran los puntos, la IA ni el alma.
+- La mesa guarda los remates, el saludo y las ofertas de diálogo en memoria. Una revancha reinicia los remates y entrar al duelo solo conserva el llamado elegido. Volver al título o recargar descarta esos datos. Se mantiene el historial local de 80 notas de la libreta, que el jugador puede borrar desde su panel. No se crean claves ni se envían datos.
+- Verificación local con 139 pruebas, las 9.880 manos posibles, compilación, controles táctiles emulados de 320 a 1152 px y partida controlada hasta el rescate. Pendiente la prueba en un teléfono físico.
+- Pendiente de rendimiento. Vite advierte que el paquete principal supera 500 kB minificado. Se conserva la carga actual.
+
 ## 14 de diciembre de 2026 · Chamuyo y vínculos
 
 - Las sillas se distinguen por la luz y la voz. La ubicación queda disponible para lectores de pantalla. Las rivales siguen presentándose después de la elección.
