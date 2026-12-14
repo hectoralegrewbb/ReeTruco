@@ -88,6 +88,7 @@ export class MenuScene extends Phaser.Scene {
             () => this.scene.restart(),
             (rival) =>
               this.scene.start('table', { rules: this.easy ? easyRules : normalRules, rival, heard }),
+            heard,
           );
           this.events.once(Phaser.Scenes.Events.SHUTDOWN, dispose);
         },

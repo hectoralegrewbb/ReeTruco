@@ -43,6 +43,7 @@ type Panel =
   | 'room'
   | 'end'
   | 'choice'
+  | 'confession'
   | 'offer'
   | 'result'
   | 'soul'
@@ -84,6 +85,7 @@ export class TableScene extends Phaser.Scene {
   private rage = false;
   private heard = false;
   private atClock = false;
+  private knocks: 0 | 1 | 2 | null = null;
   constructor() {
     super('table');
   }
@@ -91,6 +93,7 @@ export class TableScene extends Phaser.Scene {
   init(data: { rules?: MatchRules; rival?: Sister; heard?: boolean }): void {
     this.heard = data.heard === true;
     this.atClock = false;
+    this.knocks = null;
     const rules = data.rules?.targetScore === 15 ? data.rules : normalRules;
     this.night = new Night(data.rival === 'M' ? 'M' : 'R', rules.targetScore);
     this.panel = 'play';
@@ -156,7 +159,7 @@ export class TableScene extends Phaser.Scene {
       if (!b || b.disabled || !this.layer.contains(b)) return;
       const cmd = this.buttons[Number(b.dataset.i)];
       if (cmd && !cmd.disabled) {
-        if (cmd.label !== t('mute')) cue();
+        if (cmd.label !== t('mute') && !(this.panel === 'room' && this.knocks !== null)) cue();
         cmd.onTap();
       }
     };
@@ -201,7 +204,7 @@ export class TableScene extends Phaser.Scene {
   private drawStage() {
     const panel = this.panel;
     const id =
-      panel === 'help'
+      panel === 'help' || panel === 'confession'
         ? 'AC1'
         : panel === 'offer'
           ? 'DD4'
@@ -386,6 +389,7 @@ export class TableScene extends Phaser.Scene {
 
   private nextHand(): void {
     this.atClock = false;
+    this.knocks = null;
     if (!this.done || this.match.winner !== null) return;
     this.match.startNextHand();
     this.replay.next();
@@ -593,7 +597,7 @@ export class TableScene extends Phaser.Scene {
           t('notes'),
           (this.book.temporary ? t('temporary') : t('local')) +
             (this.book.notes.length
-              ? this.book.notes.map((s) => '<p>' + escapeText(s) + '</p>').join('')
+              ? this.book.notes.map((s) => '<p>' + escapeText(n.visibleNote(s)) + '</p>').join('')
               : '<p>' + t('empty') + '</p>'),
           cmd(
             t('erase'),
@@ -648,6 +652,33 @@ export class TableScene extends Phaser.Scene {
         );
         break;
       case 'room':
+        if (this.knocks !== null) {
+          const count = this.knocks;
+          const text = t(count === 0 ? 'memory' : count === 1 ? 'firstTap' : 'answer');
+          const leaveMemory = () => {
+            this.knocks = null;
+            this.render();
+          };
+          area =
+            `<div class="recollection" data-knocks="${count}" aria-hidden="true"><i></i></div>` +
+            box(
+              t('you'),
+              `<p aria-live="polite">«${escapeText(text)}»</p>`,
+              (count < 2
+                ? cmd(
+                    t(count === 0 ? 'knock' : 'againTap'),
+                    () => {
+                      this.knocks = count === 0 ? 1 : 2;
+                      if (this.knocks === 2) this.heard = false;
+                      this.render();
+                    },
+                    'gold',
+                  )
+                : '') + cmd(t('back'), leaveMemory, count === 2 ? 'gold' : ''),
+              'explore recall',
+            );
+          break;
+        }
         area =
           '<div class="pan"><div class="room">' +
           relics
@@ -657,6 +688,7 @@ export class TableScene extends Phaser.Scene {
                 () => {
                   if (!n.clues.has(i)) this.book.write(r.text);
                   n.clues.add(i);
+                  if (i === 1 || i === 2) n.discover(i === 1 ? 'R' : 'M');
                   this.atClock = i === 0;
                   this.memo = r.text;
                   this.render();
@@ -687,11 +719,9 @@ export class TableScene extends Phaser.Scene {
             escapeText(this.memo),
             (this.heard && this.atClock
               ? cmd(
-                  t('deliver'),
+                  t('restHand'),
                   () => {
-                    this.heard = false;
-                    this.atClock = false;
-                    this.memo = t('answer');
+                    this.knocks = 0;
                     this.render();
                   },
                   'gold',
@@ -734,7 +764,7 @@ export class TableScene extends Phaser.Scene {
             t('seventh'),
             unlocked ? t('witness') : t('waits', this.name),
             cmd(t('decide'), () => this.open('choice'), 'gold') +
-              (unlocked ? cmd(t('ask'), () => this.open('offer')) : ''),
+              (unlocked ? cmd(t('ask'), () => this.open('confession')) : ''),
           );
         } else {
           area = box(
@@ -751,6 +781,20 @@ export class TableScene extends Phaser.Scene {
               ),
           );
         }
+        break;
+      case 'confession':
+        area = box(
+          names.A,
+          t('confess'),
+          cmd(
+            t('rescueAsk'),
+            () => {
+              n.discover('D');
+              this.open('offer');
+            },
+            'gold',
+          ),
+        );
         break;
       case 'offer':
         area = box(

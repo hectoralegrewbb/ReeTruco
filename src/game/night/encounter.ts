@@ -1,6 +1,6 @@
 import { t } from './i18n';
 import { welcomeDealer } from './welcome';
-import { names, type Sister } from './story';
+import { dialogue, type Sister } from './story';
 import { lowMotion, cue } from './stage';
 import './encounter.css';
 
@@ -12,6 +12,7 @@ export function encounter(
   source: (s: string) => HTMLImageElement,
   exit: () => void,
   play: (r: Sister) => void,
+  heard = false,
 ) {
   const known = met(),
     still = lowMotion();
@@ -38,6 +39,7 @@ export function encounter(
     slots[i].append(canvas);
   }
   root.classList.toggle('known', known);
+  root.classList.toggle('remembered', heard);
   const allTimers = new Set<number>();
   function after(duration: number, cb: () => void) {
     const timer = window.setTimeout(() => {
@@ -49,12 +51,13 @@ export function encounter(
   let choice: Sister | undefined,
     done = false;
   let state = 0;
-  const steps = ['hello', 'limbo', 'leftCall', 'rightCall', 'terms', 'stakes'] as const;
-  const line = (who: Sister) => (known ? names[who] : t(who === 'R' ? 'onLeft' : 'onRight'));
+  const steps = dialogue(heard);
+  const left = steps.findIndex((step) => step.id === 'leftCall');
+  const right = steps.findIndex((step) => step.id === 'rightCall');
   function setStage(s: string) {
     root.dataset.scene = s;
-    root.classList.toggle('seated', state >= 2);
-    root.classList.toggle('both', state >= 3);
+    root.classList.toggle('seated', state >= left);
+    root.classList.toggle('both', state >= right);
   }
   function focusTitle() {
     story.querySelector<HTMLElement>('[tabindex="-1"]')?.focus({ preventScroll: true });
@@ -68,15 +71,12 @@ export function encounter(
     focusTitle();
   }
   function draw() {
-    const id = steps[state],
-      speech = state === 2 || state === 3,
-      terms = state === 5;
+    const { id, speaker, text, action } = steps[state];
+    const speech = id === 'leftCall' || id === 'rightCall';
+    const terms = id === 'stakes';
     setStage(id);
-    const speaker = speech ? line(state === 2 ? 'R' : 'M') : 'Don Alfredo';
-    const action =
-      state === 0 ? t('where') : state === 1 ? t('refuse') : terms ? t('agree') : t('continueLine');
     story.innerHTML = `<section class="chat ${terms ? 'terms' : ''}">
-     <h2 tabindex="-1">${speaker}</h2><p>«${t(id)}»</p>
+     <h2 tabindex="-1">${speaker}</h2><p>«${text}»</p>
      ${terms ? `<small>${t('goal', goal)} &nbsp; · &nbsp; ${t('soul')} 100 &nbsp; · &nbsp; ${t('lives', 3)}</small>` : ''}
      <div class="row">
       ${terms ? `<button data-home>${t('home')}</button><button data-help>${t('how')}</button>` : ''}
@@ -103,7 +103,7 @@ export function encounter(
     setStage('select');
     story.innerHTML = `<div class="choose">
     <div class="ask"><small>${t('goal', goal)}</small><h2 tabindex="-1">${t('who')}</h2></div>
-    <div class="seats"><button data-r="R" aria-pressed="false">${line('R')}</button><button data-r="M" aria-pressed="false">${line('M')}</button></div>
+    <div class="seats"><button data-r="R" aria-pressed="false">${t('onLeft')}</button><button data-r="M" aria-pressed="false">${t('onRight')}</button></div>
     <footer><p></p><button id="play" class="gold" disabled>${t('withHer')}</button></footer>
    </div>`;
     const confirm = story.querySelector<HTMLButtonElement>('#play')!;
@@ -118,7 +118,6 @@ export function encounter(
         const sentence = story.querySelector('footer p')!;
         sentence.textContent = '';
         confirm.disabled = true;
-        confirm.textContent = known ? t('play', names[choice]) : t('withHer');
         after(still ? 0 : choice === 'M' ? 470 : 105, () => {
           if (done || current !== choice) return;
           sentence.textContent = '«' + t(current === 'R' ? 'tauntL' : 'tauntR') + '»';
@@ -130,8 +129,19 @@ export function encounter(
       done = true;
       const chosen = choice;
       setStage('reveal');
-      story.innerHTML = `<div class="revealed"><small>${t('oneNight')}</small><h2>${names[chosen]}</h2></div>`;
-      after(still ? 125 : 1520, () => play(chosen));
+      story.innerHTML = `<section class="chat">
+        <h2 tabindex="-1">???</h2><p>«${t(chosen === 'M' ? 'meetM' : 'meetR')}»</p>
+        <div class="row"><button data-deal class="gold" disabled>${t('deal')}</button></div>
+      </section>`;
+      const deal = story.querySelector<HTMLButtonElement>('[data-deal]')!;
+      after(still ? 120 : 980, () => {
+        deal.disabled = false;
+      });
+      deal.onclick = () => {
+        deal.disabled = true;
+        play(chosen);
+      };
+      focusTitle();
     };
     focusTitle();
   }

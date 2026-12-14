@@ -1,4 +1,4 @@
-import { t } from './i18n';
+import { catalogs, t } from './i18n';
 import { calculateEnvido, trucoRank, type Card, type PlayerId } from '../../engine';
 
 export const names = {
@@ -11,6 +11,26 @@ export const names = {
 } as const;
 export type Rival = Exclude<keyof typeof names, 'A'>;
 export type Sister = Exclude<Rival, 'D'>;
+// Las caras se recuerdan entre partidas. Los nombres se aprenden en esta conversación.
+export function dialogue(heard: boolean) {
+  const stranger = '???';
+  return [
+    ...(heard
+      ? [
+          { id: 'girl', speaker: t('you'), text: t('girl'), action: t('continueLine') },
+          { id: 'aloneHere', speaker: stranger, text: t('aloneHere'), action: t('where') },
+        ]
+      : [{ id: 'where', speaker: t('you'), text: t('where'), action: t('continueLine') }]),
+    { id: 'inn', speaker: stranger, text: t('inn'), action: t('askWho') },
+    { id: 'hello', speaker: stranger, text: t('hello') + (heard ? ' ' + t('look') : ''), action: t('down') },
+    { id: 'limbo', speaker: names.A, text: t('limbo'), action: t(heard ? 'goBack' : 'refuse') },
+    { id: 'leftCall', speaker: stranger, text: t('leftCall'), action: t('continueLine') },
+    { id: 'rightCall', speaker: stranger, text: t('rightCall'), action: t('why') },
+    { id: 'terms', speaker: names.A, text: t('terms'), action: t('noSoul') },
+    { id: 'stakes', speaker: names.A, text: t('stakes'), action: t('agree') },
+  ];
+}
+
 export const opening = {
   get R() {
     return t('openR');
@@ -130,6 +150,22 @@ export class Night {
     readonly goal: number,
   ) {
     this.rival = this.sister = sister;
+  }
+
+  private readonly learned = new Set<Rival>();
+
+  discover(who: Rival) {
+    this.learned.add(who);
+  }
+
+  // Las notas ya guardadas pueden estar en otro idioma. Se enmascara solo la vista.
+  visibleNote(note: string) {
+    if (this.sister !== 'R' && !this.learned.has('R')) note = note.replaceAll(names.R, '???');
+    if (this.sister !== 'M' && !this.learned.has('M')) note = note.replaceAll(names.M, '???');
+    if (!this.learned.has('D') && this.rival !== 'D') {
+      for (const locale of Object.values(catalogs)) note = note.replaceAll(locale.devil, '???');
+    }
+    return note;
   }
 
   /** Se invoca una vez al cerrar la mano, incluso si termina por envido. */
