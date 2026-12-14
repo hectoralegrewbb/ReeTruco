@@ -1,0 +1,51 @@
+.night .panel.voiceSamples {
+  top: auto;
+  bottom: 4%;
+  width: min(94%, 34rem);
+  max-height: 52%;
+  overflow-y: auto;
+}
+.voiceSamples .copy {
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  min-height: 3.1em;
+  text-wrap: balance;
+  font-style: italic;
+}
+.night .voiceSamples .row {
+  display: grid;
+  width: 100%;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.night .voiceSamples button {
+  padding-inline: 0.35em;
+  min-height: clamp(2.55rem, 6cqh, 3.4rem);
+}
+.voiceSamples .take span {
+  display: inline-block;
+  width: 0.68em;
+  height: 0.72em;
+  margin-right: 0.55em;
+  background: var(--gold);
+  clip-path: polygon(0 0, 100% 50%, 0 100%);
+}
+.voiceSamples .take[aria-pressed='true'] span {
+  clip-path: none;
+  background: currentColor;
+}
+@container (min-aspect-ratio:17/20) {
+  .night .panel.voiceSamples {
+    max-height: 40%;
+    bottom: 2%;
+  }
+}
+@container (max-height: 570px) and (min-aspect-ratio:17/20) {
+  .night .panel.voiceSamples {
+    left: auto;
+    right: 1%;
+    transform: none;
+    width: min(35%, 23rem);
+    max-height: 90%;
+  }
+}
