@@ -1,0 +1,506 @@
+.night .memory {
+  position: absolute;
+  top: 2%;
+  left: 2%;
+  font: inherit;
+  font-size: 0.92em;
+  color: #f4d399;
+  background: #170c10c9;
+  min-height: 2.1rem;
+  padding: 0.26em 0.6em;
+}
+.threshold {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  isolation: isolate;
+  background: #0c050a;
+  color: #ffecca;
+  --edge: 54%;
+  --size: min(56cqw, 48cqh);
+  --spread: min(23cqw, 28cqh);
+  --host: min(95cqw, 56cqh);
+}
+.inn,
+.threshold .haze,
+.threshold .warm,
+.threshold .frost,
+.threshold .shade,
+.threshold .story {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+.threshold .inn {
+  height: max(118cqh, 56.3cqw);
+  width: max(209.7cqh, 100cqw);
+  inset: var(--edge) auto auto 50%;
+  translate: -50% -61%;
+  transition: filter 1s;
+  overflow: hidden;
+}
+.inn img {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+.inn .fire,
+.inn .sky {
+  position: absolute;
+  mix-blend-mode: screen;
+  inset: 29% 66% 23% 3%;
+  background: radial-gradient(ellipse, #fe751865, transparent 67%);
+  animation: flickering 2.9s infinite alternate ease-in-out;
+}
+.inn .sky {
+  inset: 9% 12% 40% 58%;
+  background: radial-gradient(ellipse, #2aabef4f, transparent 60%);
+  animation-duration: 5.8s;
+}
+@keyframes flickering {
+  0%,
+  27%,
+  68% {
+    opacity: 0.43;
+  }
+  17%,
+  57% {
+    opacity: 0.75;
+  }
+  33%,
+  80%,
+  100% {
+    opacity: 1;
+  }
+}
+.threshold .haze {
+  background:
+    linear-gradient(180deg, #0602088a 0%, transparent 28%, #17060721 53%, #090408b8 70%, #030104f7 99%),
+    radial-gradient(ellipse at center, transparent 22%, #0401079c 94%);
+}
+.threshold .warm,
+.threshold .frost {
+  opacity: 0;
+  transition: opacity 0.6s;
+  mix-blend-mode: screen;
+}
+.threshold .warm {
+  background: radial-gradient(
+    ellipse 39% 44% at calc(50% - var(--spread)) 39%,
+    #ffaf4eb0,
+    #ff561546 52%,
+    transparent 86%
+  );
+}
+.threshold .frost {
+  background: radial-gradient(
+    ellipse 35% 42% at calc(50% + var(--spread)) 37%,
+    #8ee8ff94,
+    #1572bb3d 52%,
+    transparent 85%
+  );
+}
+.threshold .person {
+  position: absolute;
+  top: var(--edge);
+  left: 50%;
+  pointer-events: none;
+  aspect-ratio: 1;
+  width: var(--size);
+  opacity: 0;
+  transition:
+    opacity 0.48s ease,
+    transform 0.58s ease,
+    left 0.72s ease,
+    top 0.72s ease,
+    width 0.72s ease;
+}
+.threshold .host {
+  width: var(--host);
+  translate: -50% -87%;
+  opacity: 1;
+  animation: seated 0.68s ease both;
+}
+.threshold .person canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+  animation: inhale 4.5s ease-in-out infinite;
+  transform-origin: 50% 88%;
+}
+.threshold .r canvas {
+  animation-delay: -2.2s;
+}
+@keyframes seated {
+  from {
+    opacity: 0;
+    transform: translateY(4%);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@keyframes inhale {
+  0%,
+  100% {
+    transform: scale(1);
+  }
+  50% {
+    transform: scale(1.003, 1.009);
+  }
+}
+.threshold .l {
+  --anchor: -87.9%;
+  left: calc(50% - var(--spread));
+  transform: translateX(-22%);
+  --tint: #ffb057;
+  --dir: -1;
+  --glow: #ff822382;
+}
+.threshold .r {
+  --anchor: -90.2%;
+  left: calc(50% + var(--spread));
+  transform: translateX(22%);
+  --tint: #9de7fd;
+  --dir: 1;
+  --glow: #2abaff83;
+}
+.threshold .seat canvas {
+  filter: brightness(0) drop-shadow(calc(var(--dir) * 1.25px) -1px 0 var(--tint))
+    drop-shadow(0 0 9px var(--glow));
+  transition: filter 0.36s ease;
+}
+.threshold.seated .host {
+  animation: none;
+  opacity: 0;
+  transform: translate(7%, 1%);
+  transition-duration: 0.31s;
+}
+.threshold.seated .inn {
+  filter: brightness(0.47) saturate(0.77);
+}
+.threshold.seated .l,
+.threshold.both .r {
+  opacity: 1;
+  transform: none;
+}
+.threshold[data-scene='leftCall'] .l,
+.threshold[data-scene='rightCall'] .r {
+  transition-delay: 0.25s;
+  transition-duration: 0.67s;
+}
+.threshold.seated .warm,
+.threshold.both .frost {
+  opacity: 0.66;
+}
+.threshold[data-scene='leftCall'] .warm,
+.threshold[data-scene='rightCall'] .frost,
+.threshold[data-pick='R'] .warm,
+.threshold[data-pick='M'] .frost {
+  opacity: 1;
+}
+.threshold[data-pick='R'] .l,
+.threshold[data-pick='M'] .r {
+  transform: scale(1.04);
+  transform-origin: 50% 90%;
+}
+.threshold.known .seat canvas {
+  filter: brightness(0.88) drop-shadow(0 0 7px var(--glow));
+}
+.threshold.known[data-pick='R'] .l canvas,
+.threshold.known[data-pick='M'] .r canvas {
+  filter: brightness(1.07) drop-shadow(0 0 10px var(--glow));
+}
+.threshold[data-pick='R'] .r,
+.threshold[data-pick='M'] .l {
+  opacity: 0.6;
+}
+.threshold .shade {
+  background: linear-gradient(transparent 50%, #0c050a15 60%, #0c030a97 84%, #0b0308ce);
+}
+.threshold .story > * {
+  pointer-events: auto;
+}
+.threshold .chat {
+  position: absolute;
+  inset: auto 50% 3.4% auto;
+  translate: 50% 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 1.4cqh;
+  width: min(93%, 85cqh, 50rem);
+  max-height: 39%;
+  min-height: 30%;
+  background: linear-gradient(155deg, #331820ed, #0f080deb 62%);
+  border: 1px solid #c89153aa;
+  border-radius: 0.52em;
+  box-shadow:
+    0 10px 40px #100306a6,
+    inset 0 0 0 4px #17090b,
+    inset 0 0 0 5px #d29b5040;
+  padding: 1.9cqh 1.5em;
+  animation: lineIn 0.24s ease-out both;
+}
+@keyframes lineIn {
+  from {
+    opacity: 0;
+    transform: translateY(0.5em);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+.threshold[data-scene='leftCall'] .chat,
+.threshold[data-scene='rightCall'] .chat {
+  animation-delay: 0.58s;
+}
+.threshold h2 {
+  color: #f7cc86;
+  font-size: clamp(1.2rem, 3.25cqh, 2rem);
+  line-height: 1.08;
+  outline: 0;
+}
+.threshold[data-scene='rightCall'] h2 {
+  color: #a3dbed;
+}
+.threshold .chat p {
+  font-size: clamp(1rem, 2.57cqh, 1.42rem);
+  line-height: 1.32;
+  max-width: 39em;
+  text-wrap: balance;
+  overflow-y: auto;
+  min-height: 0;
+}
+.threshold .chat .row {
+  flex-shrink: 0;
+}
+.threshold .chat button {
+  font-size: 1.08em;
+  padding-inline: 1.3em;
+}
+.threshold .chat small,
+.threshold .ask small,
+.revealed small {
+  font-size: 0.94em;
+  letter-spacing: 0.15em;
+  text-transform: uppercase;
+}
+.threshold .chat small {
+  color: #dfc097;
+}
+.threshold .choose {
+  position: absolute;
+  inset: 0;
+  animation: lineIn 0.26s both;
+}
+.threshold .ask {
+  position: absolute;
+  top: 2.5%;
+  width: 100%;
+  text-shadow: 0 1px 7px #16050a;
+}
+.threshold .ask h2 {
+  margin-top: 0.28em;
+  font-size: min(6.45cqw, 4.7cqh);
+  color: #ffefcf;
+}
+.threshold .seats {
+  position: absolute;
+  inset: 12% 0 30%;
+  display: flex;
+  justify-content: center;
+}
+.night .threshold .seats button {
+  border: 0;
+  background: none;
+  box-shadow: none;
+  width: calc(2 * var(--spread));
+  color: #ffedcb;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  font-size: 1.4em;
+  line-height: 1.15;
+  white-space: nowrap;
+  text-shadow: 0 2px 6px #090103;
+}
+.night .threshold .seats button:after {
+  content: '';
+  position: absolute;
+  bottom: 0;
+  left: 10%;
+  width: 80%;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, #d3a268aa, transparent);
+}
+.night .threshold .seats button[aria-pressed='true'] {
+  color: #ffcd74;
+}
+.night .threshold .seats button[aria-pressed='true']:after {
+  height: 2px;
+  background: linear-gradient(90deg, transparent, #ffd378, transparent);
+}
+.threshold .choose footer {
+  position: absolute;
+  width: 100%;
+  bottom: 4.5%;
+  height: 23%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 2cqh;
+}
+.threshold .choose footer p {
+  max-width: min(95%, 40em);
+  font-size: clamp(1rem, 2.6cqh, 1.5rem);
+  font-style: italic;
+  text-shadow: 0 2px 6px #000;
+  text-wrap: balance;
+}
+.threshold #play {
+  min-width: min(85vw, 16em);
+  font-size: 1.28em;
+}
+.threshold #play:disabled {
+  opacity: 0.55;
+}
+.threshold[data-scene='reveal'] .seat {
+  opacity: 0;
+  transform: translateY(4%);
+  transition:
+    opacity 0.24s ease,
+    transform 0.35s;
+}
+.threshold[data-scene='reveal'][data-pick='R'] .l,
+.threshold[data-scene='reveal'][data-pick='M'] .r {
+  opacity: 1;
+  left: 50%;
+  width: var(--host);
+  transform: none;
+  transition:
+    left 0.62s 0.17s ease-in-out,
+    width 0.62s 0.17s,
+    transform 0.6s;
+}
+.threshold[data-scene='reveal'] .seat canvas {
+  filter: brightness(1) drop-shadow(0 0 6px var(--glow));
+  transition: filter 0.62s 0.35s ease;
+}
+.threshold[data-scene='reveal'] .inn {
+  filter: brightness(0.95);
+}
+.threshold[data-scene='reveal'] :is(.warm, .frost) {
+  opacity: 0.18;
+}
+.revealed {
+  position: absolute;
+  top: 68%;
+  width: 100%;
+  animation: lineIn 0.38s 0.64s both;
+}
+.revealed h2 {
+  font-size: min(9cqh, 13cqw);
+  color: #ffedc8;
+  line-height: 1.2;
+}
+@container (max-aspect-ratio:17/20) {
+  .threshold {
+    --size: min(55cqw, 43cqh);
+  }
+  .threshold .chat {
+    padding: 1em;
+    min-height: 26%;
+    gap: 1.5cqh;
+  }
+  .threshold .chat button {
+    padding: 0.4em 0.72em;
+    min-height: 2.65rem;
+  }
+  .threshold .chat p {
+    font-size: clamp(0.95rem, 4cqw, 1.34rem);
+  }
+  .threshold .chat .row {
+    max-width: 100%;
+  }
+  .threshold .seats {
+    bottom: 31%;
+  }
+  .night .threshold .seats button {
+    font-size: min(4.5cqw, 1.5rem);
+    padding-inline: 0;
+  }
+  .threshold .ask {
+    top: 8%;
+  }
+  .threshold .ask h2 {
+    font-size: 7.5cqw;
+  }
+  .threshold .terms button {
+    font-size: 0.97em;
+  }
+  .threshold .terms {
+    gap: 0.7em;
+  }
+}
+@container (max-height:530px) and (min-aspect-ratio:17/20) {
+  .threshold .chat {
+    gap: 0.7cqh;
+    padding: 1.5cqh 1em;
+    min-height: 32%;
+    width: min(93%, 155cqh);
+    bottom: 2%;
+  }
+  .threshold .chat p {
+    font-size: max(0.8rem, 3.5cqh);
+    line-height: 1.2;
+  }
+  .threshold h2 {
+    font-size: 4.5cqh;
+  }
+  .threshold .terms h2 {
+    display: none;
+  }
+  .threshold .chat button {
+    min-height: 8.3cqh;
+  }
+  .threshold .choose footer p {
+    font-size: 3.6cqh;
+  }
+  .night .threshold .seats button {
+    font-size: 1.32em;
+    padding-inline: 0.1em;
+  }
+}
+.threshold .seat {
+  translate: -50% var(--anchor);
+}
+@container (max-width:370px) {
+  .night .memory {
+    font-size: 0.84em;
+    padding-inline: 0.35em;
+  }
+  .threshold .terms .row button {
+    font-size: 0.91em;
+    padding: 0.3em 0.48em;
+    min-height: 2.3rem;
+  }
+}
+.night[data-panel='room'] .panel.explore:has(.row > :nth-child(3)) {
+  max-height: 46%;
+  gap: 0.55em;
+}
+.night[data-panel='room'] .panel.explore:has(.row > :nth-child(3)) button {
+  font-size: 0.96em;
+}
+@media (prefers-reduced-motion: reduce) {
+  .threshold .person,
+  .threshold .seat canvas,
+  .threshold .inn {
+    transition: none !important;
+  }
+}

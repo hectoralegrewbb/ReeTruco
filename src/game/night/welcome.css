@@ -515,7 +515,7 @@
 .awakening .street {
   inset: -2%;
   filter: blur(8px);
-  animation: recover 9.6s both;
+  animation: recover 19.6s both;
 }
 @keyframes recover {
   0%,
@@ -577,10 +577,10 @@
 }
 .awakening[data-beat='touch'] .palm {
   bottom: -20cqh;
-  animation: press 2.8s both;
+  animation: press 4s both;
 }
 .awakening[data-beat='blood'] .palm {
-  animation: realize 3.8s both;
+  animation: realize 8s both;
 }
 @keyframes press {
   from {
@@ -598,7 +598,7 @@
   0% {
     transform: translateY(19%);
   }
-  32% {
+  16% {
     transform: translateY(-2%);
   }
   72% {
@@ -613,7 +613,7 @@
 }
 .awakening[data-beat='tavern'] .tavern {
   display: block;
-  animation: focusRoom 2.75s ease-out both;
+  animation: focusRoom 3.45s ease-out both;
 }
 @keyframes focusRoom {
   from {
