@@ -1,44 +1,41 @@
 import { t } from './i18n';
 
-export const duration = 13000;
+export const duration = 24000;
 const blinks = [
-  [0, 0, 170, 980],
-  [2610, 2850, 3080, 3510],
-  [5570, 5800, 6090, 6540],
-  [8160, 8290, 8380, 8630],
-  [9130, 9550, 10120, 11040],
+  [0, 0, 240, 600],
+  [830, 1000, 1090, 1390],
+  [3560, 3730, 3910, 4220],
+  [7250, 7430, 7830, 8170],
+  [11270, 11470, 11760, 12160],
+  [15460, 15580, 15690, 16000],
+  [18810, 19220, 19990, 20890],
 ];
-
+const captions = [
+  [1500, 3500, 'call1'],
+  [4400, 7000, 'call2'],
+  [8400, 10900, 'call3'],
+  [13000, 15400, 'call4'],
+  [16100, 18800, 'call5'],
+  [21100, 23600, 'wake'],
+] as const;
 export function openingFrame(ms: number, reduced: boolean) {
   let closed = 0;
-  for (const [start, shut, hold, end] of blinks) {
-    if (ms < start || ms >= end) continue;
-    closed = ms < shut ? (ms - start) / (shut - start) : ms < hold ? 1 : 1 - (ms - hold) / (end - hold);
-  }
-  const scene = ms < 2950 ? 'street' : ms < 5920 ? 'touch' : ms < 9750 ? 'blood' : 'tavern';
-  const line =
-    ms < 700
-      ? ''
-      : ms < 2830
-        ? 'call1'
-        : ms < 3300
-          ? ''
-          : ms < 5770
-            ? 'call2'
-            : ms < 6320
-              ? ''
-              : ms < 9520
-                ? 'call3'
-                : ms < 10600
-                  ? ''
-                  : 'wake';
-  return { scene, line, closed: reduced ? 0 : closed, done: ms >= duration } as const;
+  for (const [a, b, d, e] of blinks)
+    if (ms >= a && ms < e) closed = ms < b ? (ms - a) / (b - a) : ms <= d ? 1 : 1 - (ms - d) / (e - d);
+  const scene = ms < 7600 ? 'street' : ms < 11600 ? 'touch' : ms < 19600 ? 'blood' : 'tavern';
+  const line = captions.find(([a, b]) => ms >= a && ms < b)?.[2] ?? '';
+  return {
+    scene,
+    line,
+    closed: reduced ? 0 : closed * closed * (3 - 2 * closed),
+    done: ms >= duration,
+  } as const;
 }
 
 export function prologue(
   layer: HTMLElement,
   reduced: boolean,
-  finish: () => void,
+  finish: (heard: boolean) => void,
   source: (key: string) => unknown,
 ) {
   layer.innerHTML = `<section class="awakening ${reduced ? 'still' : ''}" data-beat="street">
@@ -75,7 +72,7 @@ export function prologue(
     if (stopped) return;
     stop();
     skip.disabled = true;
-    finish();
+    finish(elapsed >= 18800);
   }
   function key(e: KeyboardEvent) {
     if (e.key === 'Escape') complete();
@@ -97,7 +94,7 @@ export function prologue(
     el.style.setProperty('--shut', String(frame.closed));
     if (last !== frame.line) {
       last = frame.line;
-      label.textContent = frame.line === 'wake' ? 'Don Alfredo' : frame.line ? t('kid') : '';
+      label.textContent = frame.line === 'wake' ? t('manVoice') : frame.line ? t('kid') : '';
       caption.textContent = frame.line ? t(frame.line) : '';
     }
     request = requestAnimationFrame(tick);

@@ -1,5 +1,12 @@
 # ReeTruco · Una sola noche
 
+## 14 de diciembre de 2026 · Dos sillas en el limbo
+
+- El despertar suma parpadeos, una pista de la nena y un encuentro con Don Alfredo. Al aceptar jugar, elegís una silueta. La rival se revela antes de repartir. Disponible en los cinco idiomas.
+- Al terminar el primer reparto la mesa guarda `reetruco.encuentro.v1=1` en localStorage. El menú lee esa marca para mostrar ambas caras en partidas posteriores. Se elimina con «Volver a las sombras» o al borrar los datos del sitio. Si el navegador bloquea el almacenamiento, solo dura hasta recargar. La libreta queda intacta.
+- Si viste el mensaje en la intro, podés entregarlo una vez al examinar el reloj en un descanso. Solo vive en la memoria de esa partida. No afecta las reglas ni los requisitos del duelo por Alfredo.
+- Verificado en Chromium con controles táctiles emulados en siete tamaños de 320 a 1152 px, con ambos puntajes, primera partida, repetición, reinicio de sombras y un recorrido controlado de 15 manos con exploración. Pendiente la prueba en un teléfono físico.
+
 ## 14 de diciembre de 2026 · Orden del duelo
 
 - La portada en la calle ofrece idioma y puntaje. Fácil juega a 15 y Normal a 30. Se conserva la elección durante la intro y la bienvenida.

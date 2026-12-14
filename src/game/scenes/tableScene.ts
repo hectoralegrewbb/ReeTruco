@@ -1,3 +1,4 @@
+import { remember } from '../night/encounterMemory';
 import { t, displayCard as cardLabel } from '../night/i18n';
 import * as Phaser from 'phaser';
 import { BasicAi, initialCards, type TrucoAi } from '../../ai/basicAi';
@@ -81,11 +82,15 @@ export class TableScene extends Phaser.Scene {
   private lastPlayed = '';
   private pan = 0;
   private rage = false;
+  private heard = false;
+  private atClock = false;
   constructor() {
     super('table');
   }
 
-  init(data: { rules?: MatchRules; rival?: Sister }): void {
+  init(data: { rules?: MatchRules; rival?: Sister; heard?: boolean }): void {
+    this.heard = data.heard === true;
+    this.atClock = false;
     const rules = data.rules?.targetScore === 15 ? data.rules : normalRules;
     this.night = new Night(data.rival === 'M' ? 'M' : 'R', rules.targetScore);
     this.panel = 'play';
@@ -156,6 +161,11 @@ export class TableScene extends Phaser.Scene {
       }
     };
     this.beginHand();
+    this.layer.inert = true;
+    this.time.delayedCall(lowMotion() ? 1 : 660, () => {
+      this.layer.inert = false;
+      remember();
+    });
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => this.clearPose());
   }
 
@@ -375,6 +385,7 @@ export class TableScene extends Phaser.Scene {
   }
 
   private nextHand(): void {
+    this.atClock = false;
     if (!this.done || this.match.winner !== null) return;
     this.match.startNextHand();
     this.replay.next();
@@ -646,6 +657,7 @@ export class TableScene extends Phaser.Scene {
                 () => {
                   if (!n.clues.has(i)) this.book.write(r.text);
                   n.clues.add(i);
+                  this.atClock = i === 0;
                   this.memo = r.text;
                   this.render();
                 },
@@ -673,17 +685,30 @@ export class TableScene extends Phaser.Scene {
           box(
             t('room'),
             escapeText(this.memo),
-            cmd(
-              n.peek ? t('pact') : t('see'),
-              () => {
-                n.changeSoul(-10);
-                n.peek = true;
-                this.memo = t('nextPeek');
-                this.render();
-              },
-              '',
-              n.peek || n.soul <= 10,
-            ) + cmd(t('return'), () => this.nextHand(), 'gold'),
+            (this.heard && this.atClock
+              ? cmd(
+                  t('deliver'),
+                  () => {
+                    this.heard = false;
+                    this.atClock = false;
+                    this.memo = t('answer');
+                    this.render();
+                  },
+                  'gold',
+                )
+              : '') +
+              cmd(
+                n.peek ? t('pact') : t('see'),
+                () => {
+                  n.changeSoul(-10);
+                  n.peek = true;
+                  this.memo = t('nextPeek');
+                  this.render();
+                },
+                '',
+                n.peek || n.soul <= 10,
+              ) +
+              cmd(t('return'), () => this.nextHand(), 'gold'),
             'explore',
           );
         break;
