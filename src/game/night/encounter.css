@@ -283,8 +283,7 @@
   padding-inline: 1.3em;
 }
 .threshold .chat small,
-.threshold .ask small,
-.revealed small {
+.threshold .ask small {
   font-size: 0.94em;
   letter-spacing: 0.15em;
   text-transform: uppercase;
@@ -397,16 +396,67 @@
 .threshold[data-scene='reveal'] :is(.warm, .frost) {
   opacity: 0.18;
 }
-.revealed {
-  position: absolute;
-  top: 68%;
-  width: 100%;
-  animation: lineIn 0.38s 0.64s both;
+.threshold[data-scene='reveal'] .chat {
+  animation-delay: 0.56s;
 }
-.revealed h2 {
-  font-size: min(9cqh, 13cqw);
-  color: #ffedc8;
-  line-height: 1.2;
+.threshold[data-scene='reveal'][data-pick='M'] h2 {
+  color: #a3dbed;
+}
+.threshold .chat .row {
+  max-width: 100%;
+}
+.threshold .chat .row button {
+  white-space: normal;
+  text-wrap: balance;
+}
+.threshold.remembered[data-scene='hello'] .host {
+  filter: brightness(0.72) blur(1px);
+}
+.threshold.remembered[data-scene='hello'] .shade::before {
+  content: '';
+  position: absolute;
+  top: 34%;
+  right: -1%;
+  width: min(72cqw, 68cqh);
+  aspect-ratio: 1;
+  background: var(--pulso) left bottom / 200% 100% no-repeat;
+  animation: lineIn 0.3s ease-out both;
+}
+.recollection {
+  position: absolute;
+  inset: 0;
+  background:
+    radial-gradient(ellipse at 50% 40%, transparent, #100409d9),
+    var(--mesa) center bottom / auto 275%;
+  pointer-events: none;
+}
+.recollection i {
+  position: absolute;
+  width: min(90cqw, 78cqh);
+  aspect-ratio: 1;
+  top: 22%;
+  left: max(26%, 50% - 19cqh);
+  background: var(--pulso) left bottom / 200% 100% no-repeat;
+  filter: drop-shadow(0 0.6em 0.6em #140307bd);
+  transform-origin: 85% 75%;
+}
+.recollection:not([data-knocks='0']) i {
+  animation: knuckle 0.28s ease-out;
+}
+@keyframes knuckle {
+  0% {
+    transform: rotate(0deg);
+  }
+  35% {
+    transform: rotate(5deg);
+  }
+  72% {
+    transform: rotate(-1.5deg);
+  }
+}
+.night .panel.recall {
+  max-height: 42%;
+  width: min(92%, 32em);
 }
 @container (max-aspect-ratio:17/20) {
   .threshold {
@@ -424,8 +474,8 @@
   .threshold .chat p {
     font-size: clamp(0.95rem, 4cqw, 1.34rem);
   }
-  .threshold .chat .row {
-    max-width: 100%;
+  .threshold.remembered[data-scene='hello'] .shade::before {
+    top: 42%;
   }
   .threshold .seats {
     bottom: 31%;
@@ -462,8 +512,8 @@
   .threshold h2 {
     font-size: 4.5cqh;
   }
-  .threshold .terms h2 {
-    display: none;
+  .threshold .terms {
+    max-height: 44%;
   }
   .threshold .chat button {
     min-height: 8.3cqh;
@@ -478,6 +528,12 @@
 }
 .threshold .seat {
   translate: -50% var(--anchor);
+}
+@container (min-aspect-ratio: 6/5) {
+  .threshold.remembered[data-scene='hello'] .chat {
+    width: min(60%, 82cqh);
+    right: 67%;
+  }
 }
 @container (max-width:370px) {
   .night .memory {

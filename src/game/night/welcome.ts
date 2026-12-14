@@ -57,7 +57,7 @@ export function welcomeDealer(goal: 15 | 30, help: boolean) {
         .join('')
     : `${t('intro')}<p>${t('rules', goal)}</p>`;
   return `<section class="panel dealer ${help ? 'long' : ''}" aria-labelledby="dealerName">
-   <h2 id="dealerName" tabindex="-1">Don Alfredo</h2>
+   <h2 id="dealerName" tabindex="-1">${help ? 'Don Alfredo' : '???'}</h2>
    <div class="copy" tabindex="0">${copy}</div>
    <div class="row"><button data-help>${t(help ? 'back' : 'how')}</button>
    ${help ? '' : `<button class="gold" data-next>${t('pick')}</button>`}</div>
@@ -67,8 +67,8 @@ export function welcomeDealer(goal: 15 | 30, help: boolean) {
 export function chooseRival(goal: 15 | 30) {
   return `<div class="intro rivals">
    <div class="brand"><small>${t('goal', goal)}</small><h2 tabindex="-1">${t('choose')}</h2></div>
-   <div class="duo"><button data-r="R"><strong>Malena</strong><em>${t('bold')}</em></button>
-   <button data-r="M"><strong>Melina</strong><em>${t('quiet')}</em></button></div>
+   <div class="duo"><button data-r="R"><strong>${t('onLeft')}</strong><em>${t('bold')}</em></button>
+   <button data-r="M"><strong>${t('onRight')}</strong><em>${t('quiet')}</em></button></div>
    <footer><p aria-live="polite"></p><button class="gold" id="play" disabled>${t('deal')}</button></footer>
  </div>`;
 }

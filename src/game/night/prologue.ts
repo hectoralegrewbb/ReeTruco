@@ -94,7 +94,9 @@ export function prologue(
     el.style.setProperty('--shut', String(frame.closed));
     if (last !== frame.line) {
       last = frame.line;
-      label.textContent = frame.line === 'wake' ? t('manVoice') : frame.line ? t('kid') : '';
+      label.textContent = frame.line ? '???' : '';
+      if (frame.line) label.setAttribute('aria-label', t(frame.line === 'wake' ? 'manVoice' : 'kid'));
+      else label.removeAttribute('aria-label');
       caption.textContent = frame.line ? t(frame.line) : '';
     }
     request = requestAnimationFrame(tick);

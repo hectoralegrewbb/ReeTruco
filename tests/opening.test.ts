@@ -11,7 +11,7 @@ import {
   t,
   displayCard,
 } from '../src/game/night/i18n';
-import { readTell, tellLine, relics } from '../src/game/night/story';
+import { dialogue, Night, readTell, tellLine, relics } from '../src/game/night/story';
 import { face } from '../src/game/night/cards';
 
 afterEach(() => setLanguage('es'));
@@ -90,8 +90,8 @@ describe('Idioma de la mesa', () => {
   });
 });
 
-describe('El encargo de la nena', () => {
-  it('reserva el nombre del crupier y separa las dos mitades del mensaje', () => {
+describe('Dos veces', () => {
+  it('sitúa los dos apretones antes del cambio de voz', () => {
     expect(duration).toBe(24000);
     expect(openingFrame(12999, false).line).toBe('');
     expect(openingFrame(13000, false).line).toBe('call4');
@@ -101,8 +101,52 @@ describe('El encargo de la nena', () => {
     expect(openingFrame(21100, true).line).toBe('wake');
     for (const pack of Object.values(catalogs)) {
       expect(pack.loading + pack.manVoice + pack.wake).not.toMatch(/Alfredo|アルフレド/);
-      expect(pack.call4).toMatch(/Alfredo|アルフレド/);
+      expect([pack.call1, pack.call2, pack.call3, pack.call4, pack.call5].join(' ')).not.toMatch(
+        /Alfredo|アルフレド|Malena|Melina/i,
+      );
       expect(pack.onLeft + pack.onRight + pack.withHer).not.toMatch(/Malena|Melina/);
     }
   });
+
+  it.each(Object.keys(languages))('respeta lo descubierto en ambos recorridos en %s', (code) => {
+    setLanguage(code);
+    for (const heard of [true, false]) {
+      const lines = dialogue(heard);
+      const introduction = lines.findIndex((l) => l.id === 'hello');
+      expect(lines[0].text).toBe(t(heard ? 'girl' : 'where'));
+      expect(lines[introduction].speaker).toBe('???');
+      expect(lines[introduction].text).toMatch(/Alfredo|アルフレド/);
+      expect(lines[introduction].text.includes(t('look'))).toBe(heard);
+      expect(lines[introduction + 1].speaker).toBe('Don Alfredo');
+      expect(JSON.stringify(lines.slice(0, introduction))).not.toMatch(/Alfredo|アルフレド/);
+      expect(JSON.stringify(lines) + chooseRival(15)).not.toMatch(/Malena|Melina/);
+      expect(lines.filter((l) => l.id.endsWith('Call')).map((l) => l.speaker)).toEqual(['???', '???']);
+    }
+    expect(t('meetR')).toContain('Malena');
+    expect(t('meetM')).toContain('Melina');
+    expect(t('confess').toLowerCase()).toContain(t('devil').toLowerCase());
+    expect(t('journalText')).toContain('Malena');
+    expect(t('threadText')).toContain('Melina');
+  });
+  it.each(['R', 'M'] as const)(
+    'oculta las notas antiguas sin tocar las originales al elegir %s',
+    (sister) => {
+      const n = new Night(sister, 15);
+      const other = sister === 'M' ? 'R' : 'M';
+      const title = other === 'R' ? 'Malena' : 'Melina';
+      const old =
+        title +
+        ' · ' +
+        Object.values(catalogs)
+          .map((c) => c.devil)
+          .join(' · ');
+      expect(n.visibleNote(old)).toBe('??? · ??? · ??? · ??? · ??? · ???');
+      n.discover(other);
+      expect(n.visibleNote(old)).toContain(title);
+      n.discover('D');
+      expect(n.visibleNote(old)).toBe(old);
+      expect(new Night(sister, 30).visibleNote(old)).not.toContain(title);
+      expect(n.clues.size).toBe(0);
+    },
+  );
 });

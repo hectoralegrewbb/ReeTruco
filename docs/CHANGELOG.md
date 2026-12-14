@@ -1,5 +1,13 @@
 # ReeTruco · Una sola noche
 
+## 14 de diciembre de 2026 · Dos veces
+
+- La nena pide dos apretones. Si se vio la última frase, el protagonista pregunta por ella y la mano aparece limpia al despertar. Si se salta antes, pregunta dónde está.
+- El crupier y la rival elegida hablan como «???» hasta presentarse. Se conserva el reconocimiento visual en partidas siguientes. La elección de silla lleva a una presentación sin avance automático y a «Que reparta».
+- El reloj ofrece el recuerdo opcional de los dos golpes. El diario, el hilo y la confesión del crupier dan contexto a los nombres. No cambian los requisitos del duelo por Alfredo ni las reglas del truco.
+- Los nombres aprendidos y el estado del recuerdo viven en la partida, se descartan al salir y no añaden datos a localStorage. La libreta enmascara nombres pendientes al mostrar las notas sin modificar los originales.
+- Pasaron 103 pruebas, compilación y un recorrido controlado de 15 manos con exploración y acceso al duelo por Alfredo. Se probaron los cinco idiomas en Chromium con controles táctiles emulados, siete tamaños de 320 a 1152 px, rotación, movimiento reducido y almacenamiento bloqueado. Pendiente la prueba en teléfono físico.
+
 ## 14 de diciembre de 2026 · Dos sillas en el limbo
 
 - El despertar suma parpadeos, una pista de la nena y un encuentro con Don Alfredo. Al aceptar jugar, elegís una silueta. La rival se revela antes de repartir. Disponible en los cinco idiomas.
