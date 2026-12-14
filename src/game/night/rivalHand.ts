@@ -10,5 +10,7 @@ export const idlePose = (rival: Rival, cardsLeft: number) =>
 /** Pose al tirar una carta; `cardsLeft` es lo que le queda después de tirarla. */
 export function playPose(rival: Rival, cardsLeft: number) {
   if (rival === 'M' || cardsLeft >= 2) return rival + 'B5';
-  return resting[rival];
+  // El segundo abanico ya no coincide con la mano pintada de B5.
+  // Estas poses extienden la palma vacía hacia el centro de la mesa.
+  return rival === 'R' ? 'RD1' : 'DC3';
 }
