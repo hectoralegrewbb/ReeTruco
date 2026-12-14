@@ -3,6 +3,8 @@ import { t } from './i18n';
 import { welcomeDealer } from './welcome';
 import { dialogue, type Sister } from './story';
 import { lowMotion, cue } from './stage';
+import { drawBody } from './tailArt';
+import { drawTail, Tail } from './tail';
 import './encounter.css';
 
 import { chatText, nickname, type Profile } from './chat';
@@ -30,16 +32,53 @@ export function encounter(
   const room = source('mesa');
   inner.prepend(room);
   const slots = Array.from(root.querySelectorAll<HTMLElement>('.person'));
+  const portraits: ((delta: number, reduced: boolean) => void)[] = [];
   const keys = ['AB', 'RB', 'MB'];
   for (let i = 0; i < 3; i++) {
     const img = source(keys[i]),
       canvas = document.createElement('canvas');
     const size = img.naturalWidth / 3;
     canvas.width = canvas.height = size;
-    canvas.getContext('2d')!.drawImage(img, size * 2, 0, size, size, 0, 0, size, size);
+    const ctx = canvas.getContext('2d')!;
+    if (i === 0) ctx.drawImage(img, size * 2, 0, size, size, 0, 0, size, size);
+    else {
+      const body = document.createElement('canvas');
+      body.width = body.height = size;
+      const id = keys[i] + '3';
+      drawBody(body.getContext('2d')!, img, id);
+      const melina = i === 2;
+      const tail = new Tail(melina, melina ? 1 : -1);
+      portraits.push((delta, reduced) => {
+        ctx.clearRect(0, 0, size, size);
+        ctx.save();
+        ctx.scale(size / 400, size / 400);
+        ctx.translate(200, melina ? 361 : 352);
+        drawTail(ctx, tail.sample(id, delta, 198, reduced), melina);
+        ctx.restore();
+        ctx.drawImage(body, 0, 0);
+      });
+    }
     canvas.setAttribute('aria-hidden', 'true');
     slots[i].append(canvas);
   }
+  const motion = window.matchMedia('(prefers-reduced-motion: reduce)');
+  let frame = 0,
+    last = 0;
+  function animate(time: number) {
+    if (!root.isConnected || motion.matches) return;
+    if (time - last >= 32) {
+      portraits.forEach((paint) => paint(last ? (time - last) / 1000 : 0, false));
+      last = time;
+    }
+    frame = requestAnimationFrame(animate);
+  }
+  function refreshTails() {
+    cancelAnimationFrame(frame);
+    last = 0;
+    portraits.forEach((paint) => paint(0, motion.matches));
+    if (!motion.matches && root.classList.contains('seated')) frame = requestAnimationFrame(animate);
+  }
+  motion.addEventListener('change', refreshTails);
   root.classList.toggle('known', known);
   root.classList.toggle('remembered', heard);
   const allTimers = new Set<number>();
@@ -58,12 +97,15 @@ export function encounter(
   const right = steps.findIndex((step) => step.id === 'rightCall');
   function setStage(s: string) {
     root.dataset.scene = s;
+    const seated = root.classList.contains('seated');
     if (s === 'register') {
       root.classList.remove('seated', 'both');
+      refreshTails();
       return;
     }
     root.classList.toggle('seated', state >= left);
     root.classList.toggle('both', state >= right);
+    if (seated !== root.classList.contains('seated')) refreshTails();
   }
   function focusTitle() {
     story.querySelector<HTMLElement>('[tabindex="-1"]')?.focus({ preventScroll: true });
@@ -185,6 +227,8 @@ export function encounter(
   }
   draw();
   return () => {
+    cancelAnimationFrame(frame);
+    motion.removeEventListener('change', refreshTails);
     allTimers.forEach((timer) => clearTimeout(timer));
     room.remove();
   };

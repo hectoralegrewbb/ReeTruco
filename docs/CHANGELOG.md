@@ -1,5 +1,12 @@
 # ReeTruco · Una sola noche
 
+## 14 de diciembre de 2026 · Colas de Malena y Melina
+
+- Las dos rivales alternan barrido bajo, arco alto, amague y latigazo en ambos sentidos. Conservan el lado al cambiar de gesto y tienen ritmos diferentes. Con movimiento reducido la cola queda quieta.
+- La selección de silla y la mesa usan una capa detrás del personaje. Se ocultan las colas pintadas con máscaras por pose y se conservan los WebP originales. En pantallas angostas se reserva espacio entre las dos siluetas.
+- La animación y las texturas auxiliares viven en la escena. Se liberan al salir. La animación solo lee la pose, los tiempos y el espacio visible. No consulta las cartas ni cambia las reglas o el almacenamiento.
+- Verificación local con 148 pruebas, compilación y controles táctiles emulados en Chromium de 320 a 1024 px. Pendiente la prueba en un teléfono físico. Continúa el aviso de Vite por el tamaño del paquete principal.
+
 ## 14 de diciembre de 2026 · Humor infernal
 
 - Se agregan seis réplicas por voz para Malena, Melina, Don Alfredo y el Diablo en español, inglés, portugués, italiano y japonés. Los comentarios automáticos dejan dos manos completas entre remates. Se descartan si interfieren con una pista física o un canto. El diálogo elegido conserva su respuesta.
