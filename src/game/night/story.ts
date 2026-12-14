@@ -1,3 +1,4 @@
+import { humorText } from './humor';
 import { catalogs, t } from './i18n';
 import { calculateEnvido, trucoRank, type Card, type PlayerId } from '../../engine';
 
@@ -97,6 +98,7 @@ export function progress(score: readonly number[], goal: number, rescue = false)
 }
 
 export interface Tell {
+  lowTwo?: boolean;
   remark: string;
   pose: string;
   honest: boolean;
@@ -111,18 +113,42 @@ export function readTell(
   deficit: number,
   roll: number,
 ): Tell {
-  const points = calculateEnvido(cards);
-  const good = cards.some((c) => trucoRank(c) >= 11);
+  return handTell(who, cards, seal, deficit, roll, 0);
+}
+
+// El umbral se fija por número de mano, sin consultar el reparto ni la tirada.
+export function handTell(
+  who: Rival,
+  cards: readonly Card[],
+  seal: number,
+  deficit: number,
+  roll: number,
+  hand: number,
+): Tell {
+  const two = hand % 2 === 1;
+  const good = cards.some((c) => trucoRank(c) >= (two ? 9 : 11));
   const truth =
     seal < 4 || roll >= (who === 'M' ? 0.4 : 0.28) + (deficit >= 5 ? 0.15 : deficit < 0 ? -0.1 : 0);
   const high = truth ? good : !good;
   const pose = high ? { R: 'RC1', M: 'MB8', D: 'DB7' }[who] : { R: 'RC2', M: 'MB7', D: 'DA5' }[who];
+  const copy = humorText();
+  const proof = two ? copy[good ? 'above' : 'below'] : t(good ? 'high' : 'low');
   return {
     pose,
-    remark: tellLine(who, pose, 0),
+    remark: two ? (high ? copy[`high${who}`] : copy[`low${who}`]) : tellLine(who, pose, hand / 2),
     honest: truth,
-    evidence: t(good ? 'high' : 'low') + ' · ' + t('points', points),
+    lowTwo: two && !high,
+    evidence: proof + ' · ' + t('points', calculateEnvido(cards)),
   };
+}
+
+// Solo al cierre, una vez que el reparto forma parte de la evidencia pública.
+export function claimReply(who: Rival, tell: Tell, shown: readonly Card[]) {
+  if (!tell.lowTwo || tell.honest) return;
+  if (who === 'R' && shown.some((c) => c.suit === 'oro' && c.value === 3)) return 'askR';
+  if (who === 'M' && shown.some((c) => c.suit === 'copa')) return 'askM';
+  if (who === 'D' && shown.some((c) => c.value === 3)) return 'askD';
+  return 'deny';
 }
 
 // Alternar la frase por mano evita convertir la variante en una señal del farol.

@@ -1,5 +1,6 @@
 import { Conversation, chatText, phrase, type Profile, type Topic } from '../night/chat';
 import '../night/chat.css';
+import { Humor, humorText, type Special } from '../night/humor';
 import { remember } from '../night/encounterMemory';
 import { t, displayCard as cardLabel } from '../night/i18n';
 import * as Phaser from 'phaser';
@@ -20,8 +21,8 @@ import {
   names,
   opening,
   progress,
-  readTell,
-  tellLine,
+  handTell,
+  claimReply,
   relics,
   type Sister,
   type Tell,
@@ -75,6 +76,12 @@ export class TableScene extends Phaser.Scene {
   private inspected = false;
   private accused = false;
   private talk!: Conversation;
+  private humor!: Humor;
+  private claim?: ReturnType<typeof claimReply>;
+  private tellShown = false;
+  private offerOpening = false;
+  private newContract = false;
+  private door = false;
   private reply = '';
   private aside = '';
   private waited = false;
@@ -113,6 +120,8 @@ export class TableScene extends Phaser.Scene {
   }
 
   private newMatch(rules: MatchRules) {
+    this.humor = new Humor(this.who, this.who === 'D' && this.humor.summoned);
+    this.claim = undefined;
     this.replay = new Replay(rules);
     this.match = this.replay.create();
     this.night.checkpoint = 0;
@@ -139,6 +148,7 @@ export class TableScene extends Phaser.Scene {
 
   private resetHand() {
     this.talk.resetHand();
+    this.tellShown = this.door = this.newContract = false;
     this.waited = this.retruco = false;
     this.reply = this.aside = '';
     this.clearPose();
@@ -148,14 +158,14 @@ export class TableScene extends Phaser.Scene {
     this.ai = new BasicAi({
       bluffChance: { R: 0.2, M: 0.105, D: 0.235 }[this.who] + (us - them >= 5 ? 0.09 : 0),
     });
-    this.tell = readTell(
+    this.tell = handTell(
       this.who,
       initialCards(this.match.hand.getView(), rival),
       this.night.seals,
       us - them,
       Math.random(),
+      this.match.handCount,
     );
-    this.tell.remark = tellLine(this.who, this.tell.pose, this.match.handCount);
     this.messages = [this.match.hand.mano === human ? t('first') : t('theyLead', this.name)];
     if (this.night.peek) {
       this.peekText = t('peek', cardLabel(this.match.hand.getView().remainingCards[1][0]));
@@ -203,6 +213,8 @@ export class TableScene extends Phaser.Scene {
       document.removeEventListener('visibilitychange', visibility);
       document.removeEventListener('keydown', dismiss);
       this.clearPose();
+      this.humor = new Humor(this.night.sister);
+      this.claim = undefined;
       this.talk = new Conversation(this.night.sister);
       this.reply = this.aside = '';
       this.buttons = [];
@@ -279,6 +291,7 @@ export class TableScene extends Phaser.Scene {
       this.night.seals >= 2 &&
       (this.match.handCount % 3 === 0 || (!this.night.caught && this.night.checkpoint > 0));
     const real = trial && (this.match.handCount % 3 !== 1 || this.who === 'D');
+    this.offerOpening = true;
     if (trial) {
       this.inspected = true;
       this.act(
@@ -295,6 +308,7 @@ export class TableScene extends Phaser.Scene {
   private applyAction(action: HandAction): void {
     if (this.panel !== 'play' || this.done || this.inspected || !this.match.hand.isLegal(action)) return;
     this.reply = this.aside = '';
+    this.door = false;
     if (action.player === rival) this.waited = true;
     const animate = action.type === 'playCard' && !lowMotion() ? captureCards(this.layer) : undefined;
     const wasFalta = this.match.hand.getView().envidoChain.includes('faltaEnvido');
@@ -354,6 +368,16 @@ export class TableScene extends Phaser.Scene {
     }
     const final = events.find((e) => e.type === 'handFinished');
     const envido = events.find((e) => e.type === 'envidoResolved');
+    const viewAfter = this.match.hand.getView();
+    if (!this.done && !viewAfter.pendingCall && !this.peekText && !this.memo) {
+      const tie = events.some((e) => e.type === 'trickResolved' && e.result === 'parda');
+      const byOne =
+        this.who === 'D' &&
+        envido?.winner === human &&
+        envido.envidoPoints &&
+        envido.envidoPoints[0] - envido.envidoPoints[1] === 1;
+      if (tie || byOne) this.joke(this.humor.auto(tie ? 'A2' : 'D3', this.match.handCount));
+    }
     if (envido?.accepted && wasFalta && n.seals === 7 && envido.winner === 1)
       n.changeSoul(-(n.goal - this.match.score[0]));
     const p = progress(this.match.score, n.goal, this.who === 'D');
@@ -366,12 +390,23 @@ export class TableScene extends Phaser.Scene {
         const exposed = view.tricks.flatMap((pair) => (pair[human] ? [pair[human].value] : []));
         this.talk.close(wonBy === human, view.trucoLevel, exposed, this.retruco);
       }
-      const cards = initialCards(this.match.hand.getView(), rival).map(cardLabel).join(', ');
+      const revealed = initialCards(viewAfter, rival);
+      const cards = revealed.map(cardLabel).join(', ');
+      this.claim = this.tellShown ? claimReply(this.who, this.tell, revealed) : undefined;
+      if (this.match.winner === null)
+        this.humor.close({
+          fold: action.type === 'mazo' && action.player === human,
+          lostOne: final?.points === 1 && wonBy === rival,
+          lost: wonBy === rival,
+          lastFour:
+            wonBy === human &&
+            viewAfter.trickResults.length === 3 &&
+            viewAfter.tricks[2]?.[human]?.value === 4,
+        });
       this.memo = this.tell.evidence + ' · ' + cards;
-      const claim =
-        this.match.handCount === 1 && !this.seen
-          ? ''
-          : this.tell.remark + ' · ' + (this.tell.honest ? t('true') : t('lie')) + ' · ';
+      const claim = !this.tellShown
+        ? ''
+        : this.tell.remark + ' · ' + (this.tell.honest ? t('true') : t('lie')) + ' · ';
       this.book.write(this.name + ' · ' + claim + this.tell.evidence + ' · ' + cards);
       if (n.pause) {
         this.replay.checkpoint();
@@ -444,6 +479,7 @@ export class TableScene extends Phaser.Scene {
     this.atClock = false;
     this.knocks = null;
     if (!this.done || this.match.winner !== null) return;
+    if (this.panel === 'room') this.humor.returned(this.newContract, this.talk.cup === 'near');
     this.match.startNextHand();
     this.replay.next();
     this.night.pause = false;
@@ -487,6 +523,10 @@ export class TableScene extends Phaser.Scene {
   }
   private popup(panel: Panel) {
     if (this.inspected || this.rage) return;
+    if (panel === 'book' && this.claim) {
+      this.humor.readClaim(this.claim);
+      this.claim = undefined;
+    }
     if (panel === 'book' && this.panel === 'play' && !this.done && this.who !== 'D') this.talk.notebook();
     this.previous = this.panel;
     this.open(panel);
@@ -501,6 +541,8 @@ export class TableScene extends Phaser.Scene {
     const n = this.night;
     n.soul = 100;
     n.pause = n.bet = n.peek = false;
+    this.humor.discard();
+    this.claim = undefined;
     this.match = this.replay.restore();
     this.clock = progress(this.match.score, n.goal, this.who === 'D').time;
     n.checkpoint = this.checkpoint.step;
@@ -611,7 +653,23 @@ export class TableScene extends Phaser.Scene {
     this.drawStage();
     const n = this.night;
     const cmd = this.cmd.bind(this);
-    const back = () => this.open(this.previous);
+    const back = () => {
+      if (
+        this.panel === 'help' &&
+        this.previous === 'play' &&
+        !this.done &&
+        !this.inspected &&
+        !this.rage &&
+        !this.memo &&
+        !this.peekText &&
+        !this.reply &&
+        !this.aside &&
+        !this.match.hand.getView().pendingCall
+      ) {
+        this.joke(this.humor.help(this.match.handCount));
+      }
+      this.open(this.previous);
+    };
     const exit = () => this.scene.start('menu');
     const box = (title: string, content: string, buttons: string, cls = '') =>
       `<section class="panel ${cls}"><h2>${escapeText(title)}</h2><div class="copy">${content}</div><div class="row">${buttons}</div></section>`;
@@ -634,19 +692,30 @@ export class TableScene extends Phaser.Scene {
     switch (this.panel) {
       case 'chat': {
         const view = this.match.hand.getView();
-        const options = this.talk.choices({
-          cards: view.remainingCards[human].length,
-          envido: this.match.hand.legalActions(human).some((a) => a.type === 'envido'),
-          tie: view.trickResults.includes('parda'),
-          seal: n.seals,
-          smile: this.rivalCards === 3 || view.trickResults.includes(rival),
-          glance: this.seen,
-          waited: this.waited,
-        });
+        const options: readonly Topic[] =
+          this.who === 'D'
+            ? ['ace']
+            : this.talk.choices({
+                cards: view.remainingCards[human].length,
+                envido: this.match.hand.legalActions(human).some((a) => a.type === 'envido'),
+                tie: view.trickResults.includes('parda'),
+                seal: n.seals,
+                smile: this.rivalCards === 3 || view.trickResults.includes(rival),
+                glance: this.seen,
+                waited: this.waited,
+              });
+        // Respetar las continuaciones ya prometidas aunque coincidan dos escenas.
+        const keep = options.filter((id) =>
+          ['insist', 'home', 'space', 'stay', 'own', 'sorry', 'boast', 'alfredo'].includes(id),
+        ).length;
         area = box(
           chatText().say,
           '',
-          options.map((id) => cmd(phrase(id), () => this.say(id), 'topic')).join('') +
+          this.humor.choices.map((id) => cmd(humorText()[id], () => this.special(id), 'topic')).join('') +
+            options
+              .slice(0, Math.max(keep, 3 - this.humor.choices.length))
+              .map((id) => cmd(phrase(id), () => this.say(this.who === 'D' ? undefined : id), 'topic'))
+              .join('') +
             cmd(chatText().cancel, () => this.open('play'), 'cancel'),
           'chatOptions',
         );
@@ -658,7 +727,7 @@ export class TableScene extends Phaser.Scene {
           [
             t('h1'),
             t('h2', calculateEnvido(initialCards(this.match.hand.getView(), 0))) + ' ' + t('envidoRule'),
-            t('h3'),
+            t('h3') + ' ' + humorText().rule,
             t('h4'),
             t('h5'),
             t('h6'),
@@ -770,6 +839,7 @@ export class TableScene extends Phaser.Scene {
               cmd(
                 (n.clues.has(i) ? '✓ ' : '✦ ') + r.title,
                 () => {
+                  if (i === 3 && !n.clues.has(i)) this.newContract = true;
                   if (!n.clues.has(i)) this.book.write(r.text);
                   n.clues.add(i);
                   if (i === 3 && this.who !== 'D') this.talk.readContract();
@@ -789,6 +859,13 @@ export class TableScene extends Phaser.Scene {
           cmd(
             t('move'),
             () => {
+              if (this.memo === t('clues')) {
+                const greeting = this.humor.explore(this.match.handCount);
+                if (greeting) {
+                  this.memo = names.A + ' · ' + greeting;
+                  this.render();
+                }
+              }
               const strip = this.layer.querySelector('.pan')!;
               strip.scrollLeft =
                 strip.scrollLeft >= strip.scrollWidth - strip.clientWidth - 3
@@ -861,6 +938,7 @@ export class TableScene extends Phaser.Scene {
                 () => {
                   this.talk.rematch();
                   this.newMatch(this.match.rules);
+                  this.humor.rematch(!!this.talk.alias);
                   this.beginHand();
                 },
                 'gold',
@@ -903,6 +981,8 @@ export class TableScene extends Phaser.Scene {
         area = this.playArea();
     }
     this.layer.dataset.panel = this.panel;
+    this.layer.dataset.door =
+      this.door && this.panel === 'play' && !this.inspected && !this.rage ? 'yes' : '';
     const focus =
       this.layer.contains(document.activeElement) && document.activeElement?.matches(':focus-visible')
         ? document.activeElement.getAttribute('aria-label')
@@ -947,9 +1027,51 @@ export class TableScene extends Phaser.Scene {
         ?.focus({ preventScroll: true });
   }
 
+  private joke(text: string) {
+    if (!text) return;
+    const hand = this.match.hand,
+      copy = humorText();
+    const alfredo = [copy.A2, copy.A3, copy.A5, copy.A6, copy.bus] as readonly string[];
+    const line = alfredo.includes(text) ? names.A + ' · ' + text : text;
+    this.aside = line;
+    if (text === copy.D6)
+      this.time.delayedCall(2400, () => {
+        if (this.match.hand !== hand || this.aside !== line || this.panel !== 'play') return;
+        this.joke(names.A + ' · ' + copy.coat);
+        this.render();
+      });
+    this.time.delayedCall(4800, () => {
+      if (this.match.hand !== hand || this.aside !== line) return;
+      this.aside = '';
+      if (this.panel === 'play') this.render();
+    });
+  }
+
+  private special(id: Special) {
+    if (
+      this.panel !== 'chat' ||
+      this.chamuyo ||
+      this.inspected ||
+      this.rage ||
+      this.done ||
+      this.match.hand.actor !== human ||
+      this.match.hand.getView().pendingCall
+    )
+      return;
+    const reply = this.humor.special(id);
+    if (!reply) return;
+    this.reply = reply;
+    this.aside = '';
+    this.chamuyo = true;
+    this.door = id === 'call';
+    this.act({ R: 'RA6', M: 'MA6', D: 'DA5' }[this.who], 880);
+    this.open('play');
+  }
+
   private say(id?: Topic) {
     if (this.chamuyo || this.inspected || this.rage || this.done || this.match.hand.actor !== human) return;
-    const reply = id ? this.talk.say(id) : t('bluffD');
+    const base = id ? this.talk.say(id) : t('bluffD');
+    const reply = base && this.humor.reply(id ?? 'ace', base);
     if (!reply) return;
     if (id === 'alfredo') {
       // El crupier escucha al jugador. La respuesta pertenece a la rival.
@@ -1007,15 +1129,11 @@ export class TableScene extends Phaser.Scene {
       : cmd(
           t('bluff'),
           () => {
-            if (this.who === 'D') this.say();
+            if (this.who === 'D' && !this.humor.choices.length) this.say();
             else this.open('chat');
           },
           'half',
-          this.chamuyo ||
-            view.actor !== human ||
-            this.inspected ||
-            this.rage ||
-            (this.who !== 'D' && !!view.pendingCall),
+          this.chamuyo || view.actor !== human || this.inspected || this.rage || !!view.pendingCall,
         ) +
         cmd(
           t('accuse'),
@@ -1027,8 +1145,33 @@ export class TableScene extends Phaser.Scene {
             this.reply = this.aside = '';
             n.accuse(proof);
             if (!proof && this.who !== 'D') this.talk.accuseWrongly();
+            this.door = false;
             this.memo = proof ? t('caught') : t('miss');
             this.book.write(this.name + ' · ' + this.memo);
+            if (proof && !this.match.hand.getView().pendingCall) {
+              const hand = this.match.hand;
+              this.time.delayedCall(2150, () => {
+                if (
+                  hand !== this.match.hand ||
+                  this.done ||
+                  this.panel !== 'play' ||
+                  this.memo !== t('caught') ||
+                  this.inspected ||
+                  this.rage ||
+                  this.reply ||
+                  this.match.hand.getView().pendingCall
+                )
+                  return;
+                const line = this.humor.auto(
+                  ({ R: 'R5', M: 'M5', D: 'D4' } as const)[this.who],
+                  this.match.handCount,
+                );
+                if (line) {
+                  this.joke(line);
+                  this.render();
+                }
+              });
+            }
             this.act(
               proof ? anger[this.who] : { R: 'RC6', M: 'MA8', D: 'DC9' }[this.who],
               proof ? 2100 : 800,
@@ -1048,6 +1191,7 @@ export class TableScene extends Phaser.Scene {
             if (this.evidence) return;
             n.changeSoul(-3);
             this.reply = this.aside = '';
+            this.door = false;
             this.seen = true;
             this.act(this.tell.pose, 1850);
             this.memo = this.tell.remark;
@@ -1092,11 +1236,26 @@ export class TableScene extends Phaser.Scene {
         });
       }
     }
+    if (this.offerOpening && (view.actor === human || this.inspected || !!view.pendingCall || this.done)) {
+      this.offerOpening = false;
+      const line = this.humor.opening(
+        this.match.handCount,
+        this.match.score[0] === n.goal - 1,
+        this.inspected ||
+          this.rage ||
+          !!view.pendingCall ||
+          !!this.peekText ||
+          !!this.memo ||
+          !!this.aside ||
+          this.done,
+      );
+      this.joke(line);
+    }
+    const greeting = this.who === 'D' && this.humor.summoned ? humorText().called : opening[this.who];
+    const primary = this.reply || this.aside || this.memo;
     const spoken =
-      this.reply ||
-      this.memo ||
-      this.aside ||
-      (this.peekText + ' ' + (this.match.handCount === 1 ? opening[this.who] : this.tell.remark)).trim();
+      primary || (this.peekText + ' ' + (this.match.handCount === 1 ? greeting : this.tell.remark)).trim();
+    if (!this.done && (this.seen || (!primary && this.match.handCount !== 1))) this.tellShown = true;
     const marks = [0, 1, 2]
       .map((i) => {
         const result = view.trickResults[i];

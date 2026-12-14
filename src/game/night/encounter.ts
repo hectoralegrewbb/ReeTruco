@@ -1,3 +1,4 @@
+import { humorText } from './humor';
 import { t } from './i18n';
 import { welcomeDealer } from './welcome';
 import { dialogue, type Sister } from './story';
@@ -142,6 +143,7 @@ export function encounter(
     <div class="seats"><button data-r="R" aria-pressed="false" aria-label="${t('onLeft')}"></button><button data-r="M" aria-pressed="false" aria-label="${t('onRight')}"></button></div>
     <footer><p></p><button id="play" class="gold" disabled>${t('withHer')}</button></footer>
    </div>`;
+    if (!profile.alias) story.querySelector('footer p')!.textContent = humorText().A1;
     const confirm = story.querySelector<HTMLButtonElement>('#play')!;
     const buttons = story.querySelectorAll<HTMLButtonElement>('[data-r]');
     for (const button of buttons)
