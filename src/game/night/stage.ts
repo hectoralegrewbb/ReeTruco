@@ -1,6 +1,7 @@
 import * as Phaser from 'phaser';
 import type { Rival } from './story';
 import { actorPlacement, room, stageLayout } from './stageLayout';
+import { intensity, poseAt } from './choreography';
 import './night.css';
 import './table.css';
 import './effects.css';
@@ -18,16 +19,14 @@ export const resources = [...sheets, 'ira', 'mesa', 'sala', 'manos'];
 export const lowMotion = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 export const asset = (id: string) => import.meta.env.BASE_URL + 'arte/' + id + '.webp';
 
-const cssImages = { hands: 'manos', room: 'sala', candle: 'vela', mate: 'mate', deck: 'mazo', sheet: 'anotador' };
-const impatient: Record<string, string> = {
-  RB3: 'RF1',
-  MB3: 'MD3',
-  DB3: 'DE1',
-  RE1: 'RF1',
-  MB1: 'MD3',
-  DB2: 'DE1',
+const cssImages = {
+  hands: 'manos',
+  room: 'sala',
+  candle: 'vela',
+  mate: 'mate',
+  deck: 'mazo',
+  sheet: 'anotador',
 };
-
 export function overlay(scene: Phaser.Scene) {
   const root = document.createElement('main');
   root.className = 'night';
@@ -66,9 +65,15 @@ export class Stage {
   private veil: Phaser.GameObjects.Rectangle;
   private shadow: Phaser.GameObjects.Ellipse;
   private actor: Portrait;
-  private ghost: Portrait;
+  private zoom = 1;
+  private transition = 0;
+  private readonly preference = window.matchMedia('(prefers-reduced-motion: reduce)');
+  private reduced = this.preference.matches;
+  private placement?: ReturnType<typeof actorPlacement>;
   private reflection: Portrait;
   private glow: Phaser.GameObjects.Arc;
+  private corona: Phaser.GameObjects.Graphics;
+  private sparks: Phaser.GameObjects.Graphics;
   private idle = '';
   private shown = '';
   private last = 0;
@@ -84,9 +89,23 @@ export class Stage {
     this.veil = scene.add.rectangle(0, 0, 1, 1, 0).setOrigin(0).setAlpha(0);
     this.reflection = scene.add.image(0, 0, 'ME', 'ME4').setVisible(false);
     this.glow = scene.add.circle(0, 0, 1, 0xffaa25, 0).setVisible(false);
+    this.corona = scene.add.graphics().setVisible(false);
+    this.sparks = scene.add.graphics().setVisible(false);
+    // La corona queda detrás del Diablo. Se dibuja una sola vez en coordenadas locales.
+    for (let i = 0; i < 159; i++) {
+      const a = (2 * Math.PI * i) / 159;
+      const x = Math.cos(a),
+        y = Math.sin(a);
+      const tip = 105 + Math.pow(Math.sin(i * 3.8), 8) * 14;
+      this.corona
+        .lineStyle(i % 3 ? 0.38 : 0.75, 0xffc562, i % 5 ? 0.52 : 0.91)
+        .lineBetween(101 * x, 101 * y, tip * x, tip * y);
+    }
+    for (let i = 0; i < 10; i++)
+      this.corona.lineStyle(1.3, 0xffa625, 0.21 * (1 - i / 10)).strokeCircle(0, 0, 101 + i);
     this.shadow = scene.add.ellipse(0, 0, 1, 1, 0x0b0306, 0.42);
     this.actor = scene.add.image(0, 0, 'RB', 'RB3').setOrigin(0.5, 1);
-    this.ghost = scene.add.image(0, 0, 'RB', 'RB3').setOrigin(0.5, 1).setVisible(false);
+
     scene.events.on(Phaser.Scenes.Events.UPDATE, this.update, this);
     scene.scale.on(Phaser.Scale.Events.RESIZE, this.layout, this);
     scene.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
@@ -95,91 +114,110 @@ export class Stage {
     });
   }
   show(id: string, exploring = false, focus = false) {
+    const changed = this.idle !== id || this.exploring !== exploring;
     this.exploring = exploring;
     this.focus = focus;
-    for (const item of [this.actor, this.room, this.table, this.shadow]) item.setVisible(!exploring);
-    if (this.idle !== id) {
+    this.reduced = this.preference.matches;
+    if (this.reduced) this.zoom = 1;
+    for (const item of [this.actor, this.room, this.table, this.shadow, this.veil])
+      item.setVisible(!exploring);
+    if (changed) {
       this.idle = id;
       this.since = this.scene.time.now;
     }
-    this.draw(this.frame(this.scene.time.now));
+    this.veil.setFillStyle(this.idle === 'ira' ? 0x36000c : this.idle === 'ME5' ? 0x020e23 : 0x060206);
+    this.draw(poseAt(id, this.scene.time.now - this.since, this.reduced));
     this.layout();
-  }
-  private frame(time: number) {
-    if (lowMotion()) return this.idle;
-    const elapsed = time - this.since;
-    const steps: Record<string, string[]> = {
-      ira: ['RE4', 'RC6', 'ira', 'RC6'],
-      ME5: ['ME1', 'ME3', 'ME5', 'ME6'],
-      DE5: ['DE2', 'DE3', 'DE5', 'DE6'],
-    };
-    const sequence = steps[this.idle];
-    if (sequence) return sequence[elapsed < 170 ? 0 : elapsed < 390 ? 1 : elapsed < 1880 ? 2 : 3];
-    if (this.idle.endsWith('B5') && elapsed < 165) return this.idle[0] + 'B4';
-    if (this.idle === 'AB3') return elapsed < 350 ? 'AB5' : elapsed < 660 ? 'AB6' : 'AB3';
-    if (impatient[this.idle] && elapsed > 18000 && elapsed % 30000 < 24000) return impatient[this.idle];
-    return this.idle;
   }
   private draw(id: string) {
     if (this.shown === id) return;
-    if (this.shown) this.crossfade();
+    // Una sola silueta. Los cambios de dibujo se hacen sobre el apoyo de la mesa.
+    this.transition = this.scene.time.now;
     this.shown = id;
     pose(this.actor, id);
-    const fury = ['ira', 'ME5', 'DE5'].includes(this.idle);
-    this.scene.tweens.killTweensOf([this.veil, this.reflection, this.glow]);
-    this.veil.setFillStyle(this.idle === 'ira' ? 0x36000c : this.idle === 'ME5' ? 0x020e23 : 0x060206);
-    this.glow
-      .setVisible(id === 'DE5')
-      .setFillStyle(0x030102)
-      .setStrokeStyle(3, 0xffcc74);
-    this.reflection.setVisible(id === 'ME5').setAlpha(0);
-    this.scene.tweens.add({ targets: this.veil, alpha: fury ? 0.85 : 0, duration: lowMotion() ? 1 : 230 });
-    if (id === 'ME5')
-      this.scene.tweens.add({ targets: this.reflection, alpha: 0.55, duration: lowMotion() ? 1 : 300 });
-  }
-  /** La pose anterior queda encima y se desvanece: evita el salto entre dibujos. */
-  private crossfade() {
-    this.scene.tweens.killTweensOf(this.ghost);
-    this.ghost.setVisible(false);
-    if (this.exploring || lowMotion()) return;
-    const { actor, ghost } = this;
-    ghost.setTexture(actor.texture.key, actor.frame.name).setPosition(actor.x, actor.y);
-    ghost.setDisplaySize(actor.displayWidth, actor.displayHeight).setAlpha(1).setVisible(true);
-    if (actor.isCropped) ghost.setCrop(0, 0, ghost.frame.width, ghost.frame.height * 0.92);
-    else ghost.setCrop();
-    this.scene.tweens.add({ targets: ghost, alpha: 0, duration: 130, onComplete: () => ghost.setVisible(false) });
+    this.glow.setFillStyle(0x030102).setStrokeStyle(2, 0xffcc74);
   }
   layout() {
     const { width: w, height: h } = this.scene.scale.gameSize;
     const view = stageLayout(w, h);
     this.root.style.setProperty('--edge', view.edge + 'px');
     this.root.style.setProperty('--actor', view.actorSize + 'px');
+    const sourceWidth = room.width * view.scale;
+    const sourceHeight = room.height * view.scale;
+    this.root.style.setProperty('--hearth-x', w / 2 - sourceWidth * 0.298 + 'px');
+    this.root.style.setProperty('--hearth-y', view.roomY + sourceHeight * 0.49 + 'px');
+    this.root.style.setProperty('--hearth-size', sourceHeight * 0.18 + 'px');
+    this.root.style.setProperty('--moon-x', w / 2 + sourceWidth * 0.269 + 'px');
+    this.root.style.setProperty('--moon-y', view.roomY + sourceHeight * 0.175 + 'px');
     this.room.setPosition(w / 2, view.roomY).setScale(view.scale);
     this.table
       .setPosition(w / 2, view.edge)
       .setDisplaySize(room.width * view.scale, Math.max(h - view.edge, this.table.height * view.scale));
     this.veil.setSize(w, h).setDisplaySize(w, h);
-    const place = actorPlacement(this.shown, view);
-    const size = place.size * (this.focus ? 1.18 : 1);
-    const bottom = place.bottom + (size - place.size) * 0.3;
+    const place = (this.placement = actorPlacement(this.shown, view));
     const { width: frameW, height: frameH } = this.actor.frame;
-    this.actor.setPosition(w / 2, bottom).setDisplaySize(size * place.ratio, size);
     if (place.crop) this.actor.setCrop(0, 0, frameW, frameH * (1 - place.crop));
     else this.actor.setCrop();
-    this.shadow.setPosition(w / 2, view.edge + size * 0.04).setDisplaySize(size * 0.86, size * 0.085);
-    this.glow.setPosition(w / 2, view.edge * 0.48).setRadius(size * 0.49);
+    this.glow.setPosition(w / 2, view.edge * 0.51).setRadius(view.actorSize * 0.422);
+    this.corona.setPosition(this.glow.x, this.glow.y).setScale(this.glow.radius / 100);
+    this.sparks.setPosition(w / 2, view.edge).setScale(view.actorSize / 300);
     this.reflection
-      .setDisplaySize(size * 0.48, size * 0.48)
-      .setPosition(Math.min(w * 0.87, w / 2 + room.width * view.scale * 0.255), view.edge * 0.49);
+      .setDisplaySize(place.size * 0.48, place.size * 0.48)
+      .setPosition(w / 2 + sourceWidth * 0.255, view.roomY + sourceHeight * 0.32);
+    this.position(this.scene.time.now, view.edge);
   }
+
+  private position(time: number, edge: number) {
+    const place = this.placement!;
+    const elapsed = time - this.since;
+    const force = intensity(this.idle, elapsed, this.reduced);
+    const phase = Math.max(0, Math.min(1, (time - this.transition) / 200));
+    const rest = /^(RB3|MB3|DB3|RE1|MB1|DB2|AB3)$/.test(this.shown);
+    const breath = rest ? 0.003 * (1 - Math.cos(elapsed * 0.00185)) : 0;
+    const settle = 0.012 * Math.sin(phase * Math.PI);
+    const size = place.size * this.zoom * (this.reduced ? 1 : 1 + breath + settle);
+    // El apoyo nunca cambia con la respiración, ni en primeros planos recortados.
+    const bottom = place.bottom + (size - place.size) * place.crop;
+    this.actor.setPosition(this.room.x, bottom).setDisplaySize(size * place.ratio, size);
+    this.shadow
+      .setPosition(this.room.x, edge + size * 0.028)
+      .setDisplaySize(size * 0.83, size * 0.071)
+      .setAlpha(place.crop ? 0.14 : 0.39);
+    this.veil.setAlpha(force * 0.83);
+    this.glow.setVisible(!this.exploring && this.idle === 'DE5').setAlpha(force);
+    this.corona
+      .setVisible(this.glow.visible)
+      .setAlpha(force)
+      .setRotation(this.reduced ? 0 : elapsed * 0.00012);
+    this.sparks.setVisible(!this.exploring && !this.reduced && this.idle === 'ira' && force > 0);
+    if (this.sparks.visible) {
+      this.sparks.clear();
+      for (let i = 1; i <= 38; i++) {
+        const f = (i * 0.618 + elapsed * (0.00042 + 0.00007 * (i % 4))) % 1;
+        const x = (i % 2 ? 1 : -1) * (85 + ((i * 13) % 149) + 16 * Math.sin(f * 8 + i));
+        const y = -315 * f;
+        const power = force * Math.sin(f * Math.PI);
+        this.sparks.fillStyle(0xff2712, 0.24 * power).fillCircle(x, y, 3.4);
+        this.sparks.lineStyle(1.2, 0xffc565, power).lineBetween(x, y, x - 1, y + 3 + (i % 4));
+      }
+    }
+    this.reflection.setVisible(!this.exploring && this.idle === 'ME5').setAlpha(force * 0.45);
+  }
+
   private update(time: number) {
-    if (this.exploring || lowMotion() || time - this.last < 32) return;
+    if (this.exploring || time - this.last < 16) return;
+    const dt = Math.min(60, time - this.last);
     this.last = time;
-    const frame = this.frame(time);
+    const reduced = this.preference.matches;
+    if (this.reduced && reduced) return;
+    this.reduced = reduced;
+    const target = this.focus && !reduced ? 1.095 : 1;
+    this.zoom = reduced ? 1 : target + (this.zoom - target) * Math.exp(-dt / 76);
+    const frame = poseAt(this.idle, time - this.since, reduced);
     if (frame !== this.shown) {
       this.draw(frame);
       this.layout();
-    }
+    } else this.position(time, this.table.y);
   }
 }
 

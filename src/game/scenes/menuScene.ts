@@ -1,6 +1,7 @@
 import * as Phaser from 'phaser';
 import { easyRules, normalRules } from '../../engine';
-import { asset, cue, overlay, registerAtlas, resources, sound } from '../night/stage';
+import { actorPlacement, room, stageLayout } from '../night/stageLayout';
+import { asset, cue, lowMotion, overlay, registerAtlas, resources, sound } from '../night/stage';
 import { names, type Sister } from '../night/story';
 
 export class MenuScene extends Phaser.Scene {
@@ -9,6 +10,7 @@ export class MenuScene extends Phaser.Scene {
   private actors: Phaser.GameObjects.Image[] = [];
   private room!: Phaser.GameObjects.Image;
   private easy = false;
+  private lightsBySeat = [{ value: 255 }, { value: 166 }];
   constructor() {
     super('menu');
   }
@@ -77,13 +79,26 @@ export class MenuScene extends Phaser.Scene {
     const { width: w, height: h } = this.scale.gameSize;
     const size = Math.min(w * 0.55, h * 0.478);
     const shift = Math.min(w * 0.23, h * 0.27);
-    this.room.setPosition(w / 2, 0).setScale(Math.max(w / 1672, h / 941));
-    this.actors.forEach((a, i) =>
-      a
-        .setDisplaySize(size, size)
-        .setPosition(w / 2 + (i ? 1 : -1) * shift, h * 0.61 + size * 0.075)
-        .setAlpha((i ? 'M' : 'R') === this.rival ? 1 : 0.77),
-    );
+    const scale = Math.max(w / room.width, h / room.height);
+    const edge = h * room.edge;
+    const view = { ...stageLayout(w, h), edge, actorSize: size };
+    this.room.setPosition(w / 2, edge - room.height * scale * room.edge).setScale(scale);
+    this.actors.forEach((a, i) => {
+      const seat = actorPlacement(i ? 'MB3' : 'RB3', view);
+      const selected = (i ? 'M' : 'R') === this.rival;
+      const tone = selected ? 255 : 166;
+      a.setDisplaySize(size, size).setPosition(w / 2 + (i ? 1 : -1) * shift, seat.bottom);
+      // Se atenúa el color del retrato sin transparentar la silla ni el fondo.
+      const light = this.lightsBySeat[i];
+      const tint = () => a.setTint(Phaser.Display.Color.GetColor(light.value, light.value, light.value));
+      this.tweens.killTweensOf(light);
+      tint();
+      if (lowMotion() || light.value === tone) {
+        light.value = tone;
+        tint();
+      } else
+        this.tweens.add({ targets: light, value: tone, duration: 210, ease: 'Sine.easeOut', onUpdate: tint });
+    });
     this.layer
       .querySelectorAll<HTMLButtonElement>('[data-r],[data-mode]')
       .forEach((b) =>

@@ -28,6 +28,8 @@ import { Stage, overlay, cue, sound, anger, lowMotion } from '../night/stage';
 import { idlePose, playPose } from '../night/rivalHand';
 import { callLabel, fadeIn, shake, stamp } from '../night/effects';
 import { escapeText, face } from '../night/cards';
+import { captureCards, captureHud, dealCards } from '../night/cardMotion';
+import { flight, landing } from '../night/choreography';
 import { icons, scoreSheet, tableProps, topBar } from '../night/hud';
 
 const human = 0,
@@ -140,6 +142,7 @@ export class TableScene extends Phaser.Scene {
   }
 
   create(): void {
+    this.fadedPanel = undefined;
     this.layer = overlay(this);
     this.stage = new Stage(this, this.layer);
     this.layer.onclick = (e) => {
@@ -213,6 +216,7 @@ export class TableScene extends Phaser.Scene {
                         : 'MD2'
                   : this.lastPose || idlePose(this.who, this.rivalCards);
     this.stage.show(id, panel === 'room', this.seen && id === this.tell.pose);
+    this.layer.dataset.rival = this.who;
     this.layer.dataset.fury = this.rage && panel === 'play' ? this.who : '';
     this.layer.classList.toggle('proof', this.evidence && panel === 'play');
     this.layer.classList.toggle('reading', this.seen && id === this.tell.pose);
@@ -234,24 +238,13 @@ export class TableScene extends Phaser.Scene {
       );
     } else this.act(this.match.handCount === 1 ? this.who + 'B3' : this.tell.pose, 900);
     this.render();
-    if (!lowMotion()) {
-      this.layer.querySelectorAll('.hand button, .dorsos i').forEach((card, index) => {
-        const ours = index >= 3;
-        const delay = ((index % 3) * 2 + Number(ours !== (this.match.hand.mano === 0))) * 66;
-        card.animate(
-          [
-            { opacity: 0, transform: 'translateY(' + (ours ? '-25vh' : '10vh') + ') rotate(-20deg)' },
-            { opacity: 1, transform: 'none' },
-          ],
-          { duration: 230, delay, fill: 'backwards', easing: 'ease-out' },
-        );
-      });
-    }
+    if (!lowMotion()) dealCards(this.layer, this.match.hand.mano);
     this.scheduleAi();
   }
 
   private applyAction(action: HandAction): void {
     if (this.panel !== 'play' || this.done || this.inspected || !this.match.hand.isLegal(action)) return;
+    const animate = action.type === 'playCard' && !lowMotion() ? captureCards(this.layer) : undefined;
     const wasFalta = this.match.hand.getView().envidoChain.includes('faltaEnvido');
     const events = this.match.apply(action);
     this.replay.add(action);
@@ -261,6 +254,10 @@ export class TableScene extends Phaser.Scene {
     this.lastPlayed = action.type === 'playCard' ? cardLabel(action.card) : '';
     this.log(events);
     const n = this.night;
+    let lead = '';
+    let reaction = '';
+    let rage = false;
+    let hold = 740;
     if (action.player === rival) {
       if (action.type === 'truco') cue(132, 0.26);
       const level = this.match.hand.getView().trucoPendingLevel ?? 2;
@@ -280,15 +277,20 @@ export class TableScene extends Phaser.Scene {
             : this.who === 'R'
               ? 'RD' + Math.max(1, index - 2)
               : this.who + 'C' + index;
-      this.act(pose, 740);
+      lead = pose;
     }
     const call = callLabel(action, this.match.hand.getView().trucoPendingLevel ?? 2);
-    if (call) stamp(this.layer, call, action.player === rival);
+    if (call)
+      stamp(
+        this.layer,
+        call === 'Falta envido' && n.seals === 7 ? 'Falta del alma' : call,
+        action.player === rival,
+      );
     if (action.type === 'truco') shake(this.layer);
     if (events.some((e) => e.type === 'trickResolved') && !this.done) {
       const side = this.match.hand.getView().trickResults.at(-1);
-      if (side === 0) this.act({ R: 'RE4', M: 'MC9', D: 'DD2' }[this.who], 740);
-      if (side === 1) this.act({ R: 'RE2', M: 'MD1', D: 'DD1' }[this.who], 740);
+      if (side === 0) reaction = { R: 'RE4', M: 'MD2', D: 'DD2' }[this.who];
+      if (side === 1) reaction = { R: 'RE2', M: 'MD1', D: 'DD1' }[this.who];
     }
     const final = events.find((e) => e.type === 'handFinished');
     const envido = events.find((e) => e.type === 'envidoResolved');
@@ -311,12 +313,44 @@ export class TableScene extends Phaser.Scene {
         this.checkpoint = { seal: n.seals, step: n.checkpoint, caught: n.caught, used: n.usedBet };
       }
       const big = wonBy === 0 && (this.match.winner === 0 || (final?.points ?? 0) >= 3);
-      if (big) this.act(anger[this.who], 2100, false, true);
-      else this.act(this.who === 'R' ? (wonBy ? 'RE2' : 'RE4') : this.who + (wonBy ? 'D1' : 'D2'), 950);
+      rage = big;
+      hold = big ? 2100 : 950;
+      reaction = big
+        ? anger[this.who]
+        : this.who === 'R'
+          ? wonBy
+            ? 'RE2'
+            : 'RE4'
+          : this.who + (wonBy ? 'D1' : 'D2');
     } else if (events.some((e) => e.type === 'trucoAccepted' && e.level === 4) && !n.usedBet)
       this.panel = 'wager';
     if (n.soul === 0) this.exhaust();
+    // Se anima en orden: soltar el naipe, apoyarlo, reaccionar. Un gesto nuevo
+    // cancela la segunda parte y nunca se arrastra un temporizador a otra mano.
+    if (this.panel === 'play' && (lead || reaction)) {
+      const delay =
+        !reaction || lowMotion()
+          ? 0
+          : action.type === 'playCard'
+            ? lead
+              ? landing
+              : flight
+            : lead
+              ? 285
+              : 0;
+      if (delay) {
+        this.act(lead || idlePose(this.who, this.rivalCards), delay + hold);
+        const token = this.gesture;
+        this.time.delayedCall(delay, () => {
+          if (this.gesture !== token || this.panel !== 'play') return;
+          this.act(reaction, hold, false, rage);
+          this.drawStage();
+        });
+      } else this.act(reaction || lead, hold, false, rage);
+    }
     this.render();
+    animate?.();
+    this.lastPlayed = '';
     this.scheduleAi();
   }
 
@@ -371,6 +405,7 @@ export class TableScene extends Phaser.Scene {
         this.messages.push(
           text
             .replaceAll('Malena', this.name)
+            .replace('Vos se fue al mazo.', 'Te fuiste al mazo.')
             .replace('Falta envido', this.night.seals === 7 ? 'Falta del alma' : 'Falta envido'),
         );
     }
@@ -437,6 +472,7 @@ export class TableScene extends Phaser.Scene {
       '<div class="tricks">' +
       view.tricks
         .map((pair, i) => {
+          if (!pair[0] && !pair[1]) return '';
           const result = view.trickResults[i];
           return (
             '<div class="pair">' +
@@ -502,7 +538,9 @@ export class TableScene extends Phaser.Scene {
   }
 
   private render(): void {
-    if (this.panel !== this.fadedPanel) fadeIn(this.layer);
+    const entering = this.panel !== this.fadedPanel;
+    const animateHud = !entering && !lowMotion() ? captureHud(this.layer) : undefined;
+    if (entering) this.layer.querySelector('.stamp')?.remove();
     this.fadedPanel = this.panel;
     this.buttons = [];
     this.drawStage();
@@ -741,7 +779,12 @@ export class TableScene extends Phaser.Scene {
         : null;
     const strip = this.layer.querySelector('.pan');
     if (strip) this.pan = strip.scrollLeft;
-    this.layer.innerHTML = '<div class="atmosphere"><i></i><i></i><i></i></div>' + header + area;
+    // La chimenea y el cartel sobreviven a una actualización del anotador.
+    if (!this.layer.firstElementChild)
+      this.layer.innerHTML = '<div class="atmosphere"><i></i><i></i><i></i></div><div class="hud"></div>';
+    this.layer.querySelector('.hud')!.innerHTML = header + area;
+    if (entering) fadeIn(this.layer);
+    animateHud?.();
     const room = this.layer.querySelector('.pan');
     if (room) room.scrollLeft = this.pan;
     if (focus)
@@ -846,11 +889,20 @@ export class TableScene extends Phaser.Scene {
     const spoken =
       this.memo ||
       (this.peekText + ' ' + (this.match.handCount === 1 ? opening[this.who] : this.tell.remark)).trim();
-    return `<div class="dorsos ${view.remainingCards[1].length < 3 ? 'onTable' : ''}" aria-label="${view.remainingCards[1].length} cartas rivales">${'<i></i>'.repeat(view.remainingCards[1].length)}</div>
+    const marks = [0, 1, 2]
+      .map((i) => {
+        const result = view.trickResults[i];
+        const title =
+          result === 0 ? 'Vos' : result === 1 ? this.name : result === 'parda' ? 'Parda' : 'Pendiente';
+        return `<i aria-label="Baza ${i + 1} · ${title}" data-result="${result ?? ''}">${result === 'parda' ? '=' : result === 0 ? '✓' : result === 1 ? '×' : i + 1}</i>`;
+      })
+      .join('');
+    const value = view.trucoPendingLevel ?? view.trucoLevel;
+    return `<div class="round"><div>${marks}</div><span>${view.trucoPendingLevel ? 'A ' : 'Vale '}${value}</span></div><div class="dorsos" aria-label="${view.remainingCards[1].length} cartas rivales">${'<i></i>'.repeat(view.remainingCards[1].length)}</div>
       <div class="evidence"></div><div class="speech">${escapeText(spoken)}</div>
       ${this.renderTricks()}
       <div class="log" aria-live="polite"><b>${headline}${n.bet ? ' · Alma en juego' : ''}</b> · ${escapeText(this.messages.join(' · '))}</div>
-      <div class="hand" data-n="${view.remainingCards[0].length}"><div class="rig"></div>${cards}<div class="rig thumb left"></div><div class="rig thumb right"></div></div>
+      <div class="hand" data-n="${view.remainingCards[0].length}"><div class="rig left"></div><div class="rig right"></div>${cards}<div class="rig thumb left"></div><div class="rig thumb right"></div></div>
       <div class="calls left">${calls(true)}</div>
       <div class="calls right">${skills}${calls(false)}</div>`;
   }

@@ -20,21 +20,25 @@ export function callLabel(action: HandAction, trucoLevel: number): string {
 
 /** El cartel cuelga fuera del HUD para sobrevivir a los re-render. */
 export function stamp(layer: HTMLElement, text: string, fromRival: boolean) {
-  layer.parentElement?.querySelectorAll('.stamp').forEach((old) => old.remove());
+  layer.querySelectorAll('.stamp').forEach((old) => old.remove());
   const node = document.createElement('div');
   node.className = 'stamp ' + (fromRival ? 'them' : 'us');
   node.textContent = '¡' + text + '!';
-  layer.parentElement?.append(node);
+  layer.append(node);
   node.addEventListener('animationend', () => node.remove());
+  node.addEventListener('animationcancel', () => node.remove());
+  if (lowMotion()) window.setTimeout(() => node.remove(), 780);
 }
 
 export function shake(layer: HTMLElement) {
   if (lowMotion()) return;
-  const steps = [0, -7, 6, -4, 3, 0].map((x) => ({ transform: `translateX(${x}px)` }));
-  layer.parentElement?.animate(steps, { duration: 280, easing: 'ease-out' });
+  const steps = [0, -3, 2, -1, 0].map((x) => ({ transform: `translateX(${x}px)` }));
+  layer.parentElement?.querySelector('canvas')?.animate(steps, { duration: 185, easing: 'ease-out' });
 }
 
 export function fadeIn(layer: HTMLElement) {
   if (lowMotion()) return;
-  layer.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 260, easing: 'ease-out' });
+  layer
+    .querySelector('.panel, .speech')
+    ?.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 260, easing: 'ease-out' });
 }

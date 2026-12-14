@@ -267,12 +267,15 @@
   inset: 0;
   pointer-events: none;
   overflow: hidden;
+  transition: box-shadow 0.28s ease;
 }
 .atmosphere:before {
   content: '';
   position: absolute;
   inset: 0;
-  background: radial-gradient(ellipse 24% 28% at 21% 34%, #fd600033, transparent);
+  background:
+    radial-gradient(circle var(--hearth-size) at var(--hearth-x) var(--hearth-y), #ffb52272, transparent),
+    radial-gradient(circle var(--hearth-size) at var(--moon-x) var(--moon-y), #1aefff38, transparent);
   animation: fire 1.8s ease-in-out infinite alternate;
 }
 @keyframes fire {
@@ -282,8 +285,8 @@
 }
 .atmosphere i {
   position: absolute;
-  top: 39%;
-  left: 21%;
+  top: var(--hearth-y);
+  left: var(--hearth-x);
   width: 0.23em;
   height: 0.23em;
   background: #ffd585;
@@ -295,11 +298,11 @@
   animation: ash 4s linear infinite;
 }
 .atmosphere i:nth-child(2) {
-  left: 17%;
+  left: calc(var(--hearth-x) - var(--hearth-size) * 0.18);
   animation-delay: -1.4s;
 }
 .atmosphere i:nth-child(3) {
-  left: 22%;
+  left: calc(var(--hearth-x) + var(--hearth-size) * 0.13);
   animation-delay: -2.4s;
 }
 @keyframes ash {
@@ -311,7 +314,7 @@
     opacity: 1;
   }
   100% {
-    transform: translate(2vw, -23vh);
+    transform: translate(1.5vw, calc(-1 * var(--hearth-size)));
   }
 }
 [data-fury='R'] .atmosphere {
@@ -333,7 +336,7 @@
   }
 }
 [data-fury='D'] .atmosphere {
-  background: radial-gradient(ellipse 20% 4% at 50% 45%, #ffbd4266, transparent);
+  box-shadow: inset 0 0 16vw #9e550756;
 }
 .reading .atmosphere {
   box-shadow: inset 0 0 24vw #070812;
@@ -454,4 +457,25 @@
   .room {
     width: 100%;
   }
+}
+
+.night:is([data-fury='R'], [data-fury='M'], [data-fury='D']) .atmosphere :is(i),
+.night:is([data-fury='R'], [data-fury='M'], [data-fury='D']) .atmosphere::before {
+  visibility: hidden;
+}
+.atmosphere::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  box-shadow: inset 0 0 10vmin #0b0209a0;
+  transition: box-shadow 0.28s ease;
+}
+[data-fury='M'] .atmosphere::after {
+  box-shadow: inset 0 0 14vmin #061328;
+}
+[data-fury='R'] .atmosphere::after {
+  box-shadow: inset 0 0 15vmin #96041480;
+}
+[data-fury='D'] .atmosphere::after {
+  box-shadow: inset 0 0 19vmin #030107cc;
 }

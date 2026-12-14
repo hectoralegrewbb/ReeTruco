@@ -1,5 +1,14 @@
 # ReeTruco · Una sola noche
 
+## 13 de diciembre de 2026 · Animación de la mesa
+
+- Se sincronizan la preparación, la salida de la carta y la reacción a la baza. Una acción nueva descarta las reacciones pendientes. Los cambios de panel y de puntaje dejan de repetir la última carta.
+- El menú y el duelo toman la altura de apoyo de cada ilustración. La selección se ilumina sin transparentar el cuerpo. Mirar fijo mantiene el contacto con la madera y los efectos de furia tienen entrada y salida propias.
+- El abanico y los pulgares se acomodan al jugar. Se agregan indicadores de bazas y valor de la mano, se reubica la pista de la trampa y se separan controles y anotador en pantallas bajas.
+- Los tiempos y posiciones solo viven en la escena y su interfaz. Se conserva la reducción de movimiento del sistema. Sin cambios en la baraja, las reglas, la IA, la persistencia ni el audio.
+- Prueba local con Chromium táctil emulado en nueve tamaños de 320 × 568 a 1877 × 934. Partida controlada a 15 contra Melina con reducción de movimiento, exploración, acusación, desbloqueo del Diablo y regreso al menú.
+- Pendiente de prueba en un celular físico. Algunas ilustraciones tienen naipes incorporados y los cambios de gesto todavía dependen de dibujos separados.
+
 ## 13 de diciembre de 2026 · Rama de prueba
 
 El menú arranca un duelo contra Malena o Melina, a 30 o 15 puntos. Alfredo reparte y explica las reglas. Los siete sellos representan momentos de una sola madrugada. Las reglas, el mazo, el orden de mano y los puntos los sigue resolviendo el motor existente.
