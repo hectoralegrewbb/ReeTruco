@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it } from 'vitest';
 import { c, cards } from './helpers';
-import { loadingCount, mainMenu } from '../src/game/night/welcome';
+import { loadingCount, mainMenu, welcomeDealer, chooseRival } from '../src/game/night/welcome';
 import { duration, openingFrame } from '../src/game/night/prologue';
 import {
   catalogs,
@@ -58,7 +58,24 @@ describe('Idioma de la mesa', () => {
       expect(params(value), key).toEqual(params(catalogs.es[key as keyof typeof catalog]));
     }
     expect(mainMenu()).toContain('value="' + code + '" selected');
-    expect(mainMenu()).toContain(t('choose'));
+    expect(mainMenu()).toContain(t('start'));
+    expect(mainMenu()).toContain('data-mode="15"');
+    expect(mainMenu()).toContain('data-mode="30"');
+    expect(mainMenu()).not.toMatch(/data-r=|Malena|Melina/);
+    for (const goal of [15, 30] as const) {
+      const dealer = welcomeDealer(goal, false);
+      expect(dealer).toContain(t('rules', goal));
+      expect(dealer).toContain(t('intro'));
+      expect(dealer).not.toMatch(/data-r=|Malena|Melina/);
+      expect(welcomeDealer(goal, true)).toContain(t('envidoRule'));
+      const rivals = chooseRival(goal);
+      expect(rivals).toContain(t('choose'));
+      expect(rivals).toContain(t('goal', goal));
+      expect(rivals).toContain('data-r="M"');
+      expect(rivals).toContain('data-r="R"');
+      expect(rivals).toContain('id="play" disabled');
+      expect(rivals).not.toContain('data-mode');
+    }
     expect(relics[0].title).toBe(t('clock'));
     for (const rival of ['R', 'M', 'D'] as const) {
       expect(face(c('1e'), rival)).toContain('aria-label="' + displayCard(c('1e')) + '"');

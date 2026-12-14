@@ -1,6 +1,11 @@
 export default {
   language: 'Idioma',
   oneNight: 'Uma só noite',
+  start: 'Começar',
+  length: 'Vamos jogar até quantos pontos?',
+  pick: 'Escolher adversária',
+  inviteR: '“Vai encarar ou vai correr na primeira mão?”',
+  inviteM: '“Se sentar comigo… promete que não vai embora.”',
   choose: 'Escolha contra quem apostar sua alma.',
   bold: 'Te desafia',
   quiet: 'Te observa',
@@ -71,7 +76,9 @@ export default {
     '“Calma, rapaz. Você tá no limbo. Sou Alfredo, quem dá as cartas. Tem até o amanhecer pra recuperar sua alma. O relógio anda com os pontos.”',
   rules: 'Até {0}, sem flor. A cada cinco pontos dá pra explorar no fim da mão.',
   h1: 'Jogue uma carta por rodada. Ganhe duas pra levar a mão. Se a primeira empatar, vence quem ganhar a próxima disputa. Três empates dão a vitória a quem saiu.',
-  h2: 'Seu envido · {0}. Duas cartas do mesmo naipe valem 20 mais seus valores. Figuras valem zero. Cante antes de jogar a primeira carta.',
+  h2: 'Seu envido · {0}.',
+  envidoRule:
+    'Duas cartas do mesmo naipe valem 20 mais seus valores. Figuras valem zero. Cante antes de jogar a primeira carta.',
   h3: 'As quatro bravas são o 1 de espadas, 1 de paus, 7 de espadas e 7 de ouros. Depois 3, 2, outros ases, 12, 11, 10, outros 7, 6, 5 e 4.',
   h4: 'Truco, retruco e vale quatro elevam a mão para 2, 3 e 4 pontos. Se recusar, perde o valor anterior. Envido é uma aposta à parte.',
   h5: 'Encarar repete um gesto. Pode ser blefe. Acuse se uma carta deslizar perto do pulso. Acertar dá 10 de alma, errar custa 10.',
