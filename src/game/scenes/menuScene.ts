@@ -1,3 +1,7 @@
+import { language, setLanguage, t } from '../night/i18n';
+import { loader, mainMenu } from '../night/welcome';
+import { prologue } from '../night/prologue';
+import '../night/welcome.css';
 import * as Phaser from 'phaser';
 import { easyRules, normalRules } from '../../engine';
 import { actorPlacement, room, stageLayout } from '../night/stageLayout';
@@ -10,6 +14,7 @@ export class MenuScene extends Phaser.Scene {
   private actors: Phaser.GameObjects.Image[] = [];
   private room!: Phaser.GameObjects.Image;
   private easy = false;
+  private opening = false;
   private lightsBySeat = [{ value: 255 }, { value: 166 }];
   constructor() {
     super('menu');
@@ -17,12 +22,8 @@ export class MenuScene extends Phaser.Scene {
 
   preload(): void {
     this.layer = overlay(this);
-    this.layer.innerHTML =
-      '<div class="loading"><em>ReeTruco</em><progress max="1" value="0"></progress>Alfredo está preparando la mesa…</div>';
-    const progress = (n: number) => {
-      const p = this.layer.querySelector('progress');
-      if (p) p.value = n;
-    };
+    setLanguage(language());
+    const progress = loader(this.layer);
     this.load.on('progress', progress);
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => this.load.off('progress', progress));
     for (const key of resources) if (!this.textures.exists(key)) this.load.image(key, asset(key));
@@ -31,22 +32,29 @@ export class MenuScene extends Phaser.Scene {
   create(): void {
     if (!this.layer?.isConnected) this.layer = overlay(this);
     if (resources.some((key) => !this.textures.exists(key))) {
-      this.layer.innerHTML =
-        '<div class="loading">No se pudo preparar la mesa.<button>Reintentar</button></div>';
+      this.layer.innerHTML = `<div class="loading" role="alert">${t('failed')}<button>${t('retry')}</button></div>`;
       this.layer.querySelector('button')!.onclick = () => this.scene.restart();
       return;
     }
     registerAtlas(this);
     this.room = this.add.image(0, 0, 'mesa', '__BASE').setOrigin(0.5, 0);
     this.actors = ['RB', 'MB'].map((k) => this.add.image(0, 0, k, k + '3').setOrigin(0.5, 1));
-    this.layer.innerHTML = `<div class="intro">
-      <div class="brand"><small>✦ &nbsp; UNA SOLA NOCHE &nbsp; ✦</small>
-      <h1>Ree<i>Truco</i></h1><p>Moriste. Para recuperar tu alma, elegí rival.</p></div>
-      <div class="duo"><button data-r="R"><strong>Malena</strong><em>Te desafía</em></button>
-      <button data-r="M"><strong>Melina</strong><em>Te estudia</em></button></div>
-      <footer><div class="row"><button data-mode="30">Normal · 30</button><button data-mode="15">Fácil · 15</button></div>
-      <button class="gold" id="play">Jugar</button></footer>
-    </div>`;
+    this.opening = false;
+    this.buildMenu();
+    this.scale.on(Phaser.Scale.Events.RESIZE, this.render, this);
+    this.events.once(Phaser.Scenes.Events.SHUTDOWN, () =>
+      this.scale.off(Phaser.Scale.Events.RESIZE, this.render, this),
+    );
+  }
+
+  private buildMenu() {
+    this.layer.innerHTML = mainMenu();
+    const picker = this.layer.querySelector('select')!;
+    picker.onchange = () => {
+      setLanguage(picker.value);
+      this.buildMenu();
+      this.layer.querySelector('select')!.focus({ preventScroll: true });
+    };
     this.layer.querySelectorAll<HTMLButtonElement>('[data-r]').forEach(
       (b) =>
         (b.onclick = () => {
@@ -66,15 +74,16 @@ export class MenuScene extends Phaser.Scene {
     this.layer.querySelector<HTMLButtonElement>('#play')!.onclick = () => {
       sound(true);
       cue(145, 0.32);
-      this.scene.start('table', { rules: this.easy ? easyRules : normalRules, rival: this.rival });
+      if (this.opening) return;
+      this.opening = true;
+      this.actors.forEach((a) => a.setVisible(false));
+      const cleanup = prologue(this.layer, lowMotion(), () => {
+        this.scene.start('table', { rules: this.easy ? easyRules : normalRules, rival: this.rival });
+      });
+      this.events.once(Phaser.Scenes.Events.SHUTDOWN, cleanup);
     };
     this.render();
-    this.scale.on(Phaser.Scale.Events.RESIZE, this.render, this);
-    this.events.once(Phaser.Scenes.Events.SHUTDOWN, () =>
-      this.scale.off(Phaser.Scale.Events.RESIZE, this.render, this),
-    );
   }
-
   private render(): void {
     const { width: w, height: h } = this.scale.gameSize;
     const size = Math.min(w * 0.55, h * 0.478);
@@ -83,6 +92,7 @@ export class MenuScene extends Phaser.Scene {
     const edge = h * room.edge;
     const view = { ...stageLayout(w, h), edge, actorSize: size };
     this.room.setPosition(w / 2, edge - room.height * scale * room.edge).setScale(scale);
+    if (this.opening) return;
     this.actors.forEach((a, i) => {
       const seat = actorPlacement(i ? 'MB3' : 'RB3', view);
       const selected = (i ? 'M' : 'R') === this.rival;
@@ -107,6 +117,6 @@ export class MenuScene extends Phaser.Scene {
           String(b.dataset.r ? b.dataset.r === this.rival : b.dataset.mode === (this.easy ? '15' : '30')),
         ),
       );
-    this.layer.querySelector('#play')!.textContent = 'Jugar con ' + names[this.rival];
+    this.layer.querySelector('#play')!.textContent = t('play', names[this.rival]);
   }
 }

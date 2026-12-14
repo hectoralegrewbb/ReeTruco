@@ -1,3 +1,4 @@
+import { t } from '../i18n';
 /** Baraja del Diablo: hueso sobre negro, filos, ojos que miran y sangre seca. */
 import type { Card, Suit } from '../../../engine';
 import { pip, pips } from './layout';
@@ -53,7 +54,7 @@ function art({ value, suit }: Card): string {
     <circle cx="50" cy="78" r="33" fill="${blood}" opacity=".22" stroke="none"/>
     ${body}
     <text x="10" y="31" style="font:700 27px Georgia,serif" fill="${bone}" stroke="${ink}" stroke-width="4" paint-order="stroke">${value}</text>
-    <text x="50" y="148" text-anchor="middle" style="font:700 10px Georgia,serif;letter-spacing:.18em" fill="${accents[suit]}" stroke="none">${suit.toUpperCase()}</text>`;
+    <text x="50" y="148" text-anchor="middle" style="font:700 10px Georgia,serif;letter-spacing:.18em" fill="${accents[suit]}" stroke="none">${t(suit).toUpperCase()}</text>`;
 }
 
 export const diabloDeck: Deck = { ink, art };

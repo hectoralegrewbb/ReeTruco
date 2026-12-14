@@ -1,5 +1,14 @@
 # ReeTruco · Una sola noche
 
+## 14 de diciembre de 2026 · El despertar
+
+- El progreso de Phaser se refleja en un mazo de 40 cartas y siete luces de alma. El contador es visual y no toca el alma de la partida. La carga permite reintentar si falla un recurso.
+- El menú conserva la elección de rival y puntaje al cambiar de idioma. La apertura dura 13 segundos. Una nena llama desde fuera de cuadro, el protagonista descubre sangre en la mano y despierta en la pulpería. Se puede saltar por botón o Escape. El modo de movimiento reducido mantiene los subtítulos sin parpadeos.
+- Catálogos locales para español rioplatense, inglés, japonés, italiano y portugués de Brasil. El navegador sugiere el primer idioma compatible. La elección dura hasta recargar la página. La libreta conserva el texto original de cada nota y el borrado existente. Sin servicios de traducción externos.
+- Las rivales alternan expresiones según el número de mano. Las frases conservan la misma afirmación verificable sobre las bravas. Los nombres tradicionales de los cantos se conservan en los cinco idiomas.
+- Se agregan dos ilustraciones WebP y pruebas de progreso, cortes, movimiento reducido, idiomas, accesibilidad de los naipes y faroles. Sin cambios en el motor de truco ni en la IA.
+- Pendiente de grabación de voces, música, revisión por hablantes nativos y prueba en un celular físico. Vite sigue avisando por el tamaño del paquete que incluye Phaser.
+
 ## 13 de diciembre de 2026 · Animación de la mesa
 
 - Se sincronizan la preparación, la salida de la carta y la reacción a la baza. Una acción nueva descarta las reacciones pendientes. Los cambios de panel y de puntaje dejan de repetir la última carta.

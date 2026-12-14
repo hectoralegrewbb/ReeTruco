@@ -1,9 +1,9 @@
+import { t, displayCard as cardLabel } from '../night/i18n';
 import * as Phaser from 'phaser';
 import { BasicAi, initialCards, type TrucoAi } from '../../ai/basicAi';
 import {
   normalRules,
   calculateEnvido,
-  cardLabel,
   sameCard,
   type TrucoMatch,
   type HandAction,
@@ -18,6 +18,7 @@ import {
   opening,
   progress,
   readTell,
+  tellLine,
   relics,
   type Sister,
   type Tell,
@@ -134,9 +135,10 @@ export class TableScene extends Phaser.Scene {
       us - them,
       Math.random(),
     );
-    this.messages = [this.match.hand.mano === human ? 'Sos mano.' : this.name + ' es mano.'];
+    this.tell.remark = tellLine(this.who, this.tell.pose, this.match.handCount);
+    this.messages = [this.match.hand.mano === human ? t('first') : t('theyLead', this.name)];
     if (this.night.peek) {
-      this.peekText = 'Viste el ' + cardLabel(this.match.hand.getView().remainingCards[1][0]) + '.';
+      this.peekText = t('peek', cardLabel(this.match.hand.getView().remainingCards[1][0]));
       this.night.peek = false;
     }
   }
@@ -150,7 +152,7 @@ export class TableScene extends Phaser.Scene {
       if (!b || b.disabled || !this.layer.contains(b)) return;
       const cmd = this.buttons[Number(b.dataset.i)];
       if (cmd && !cmd.disabled) {
-        if (cmd.label !== 'Silenciar') cue();
+        if (cmd.label !== t('mute')) cue();
         cmd.onTap();
       }
     };
@@ -283,7 +285,7 @@ export class TableScene extends Phaser.Scene {
     if (call)
       stamp(
         this.layer,
-        call === 'Falta envido' && n.seals === 7 ? 'Falta del alma' : call,
+        call === 'Falta envido' && n.seals === 7 ? t('lastBid') : call,
         action.player === rival,
       );
     if (action.type === 'truco') shake(this.layer);
@@ -306,7 +308,7 @@ export class TableScene extends Phaser.Scene {
       const claim =
         this.match.handCount === 1 && !this.seen
           ? ''
-          : this.tell.remark + ' · ' + (this.tell.honest ? 'Verdad' : 'Farol') + ' · ';
+          : this.tell.remark + ' · ' + (this.tell.honest ? t('true') : t('lie')) + ' · ';
       this.book.write(this.name + ' · ' + claim + this.tell.evidence + ' · ' + cards);
       if (n.pause) {
         this.replay.checkpoint();
@@ -390,23 +392,24 @@ export class TableScene extends Phaser.Scene {
       const text =
         event.type === 'matchFinished'
           ? event.winner === 0
-            ? 'Ganaste el partido.'
-            : this.name + ' ganó el partido.'
+            ? t('win')
+            : t('lose', this.name)
           : event.type === 'trickResolved'
             ? event.result === 'parda'
-              ? 'Parda.'
+              ? t('tie')
               : event.result === 0
-                ? 'Ganaste la baza.'
-                : this.name + ' ganó la baza.'
+                ? t('wonTrick')
+                : t('lostTrick', this.name)
             : event.type === 'cardPlayed'
-              ? (event.player === 0 ? 'Jugaste ' : this.name + ' jugó ') + cardLabel(event.card)
+              ? event.player === 0
+                ? t('played', cardLabel(event.card))
+                : t('theyPlayed', this.name, cardLabel(event.card))
               : eventText(event);
       if (text)
         this.messages.push(
           text
             .replaceAll('Malena', this.name)
-            .replace('Vos se fue al mazo.', 'Te fuiste al mazo.')
-            .replace('Falta envido', this.night.seals === 7 ? 'Falta del alma' : 'Falta envido'),
+            .replace('Falta envido', this.night.seals === 7 ? t('lastBid') : 'Falta envido'),
         );
     }
     this.messages = this.messages.slice(-2);
@@ -425,11 +428,7 @@ export class TableScene extends Phaser.Scene {
   private exhaust() {
     this.clearPose();
     this.night.attempts--;
-    if (this.night.attempts <= 0)
-      this.finish(
-        ['La condena', 'Alfredo baja la mirada. Ahora hay otra silla de este lado del contrato.'],
-        'AE1',
-      );
+    if (this.night.attempts <= 0) this.finish([t('doom'), t('doomed')], 'AE1');
     else this.panel = 'soul';
   }
   private revive() {
@@ -496,7 +495,7 @@ export class TableScene extends Phaser.Scene {
     if (this.match.winner !== null)
       return [
         {
-          label: 'Ver desenlace',
+          label: t('ending'),
           onTap: () => {
             this.clearPose();
             this.open('end');
@@ -508,16 +507,16 @@ export class TableScene extends Phaser.Scene {
         ...(this.night.pause
           ? [
               {
-                label: 'Explorar',
+                label: t('explore'),
                 onTap: () => {
                   this.clearPose();
-                  this.memo = 'Buscá pistas antes de seguir jugando.';
+                  this.memo = t('clues');
                   this.open('room');
                 },
               },
             ]
           : []),
-        { label: 'Siguiente mano', onTap: () => this.nextHand() },
+        { label: t('next'), onTap: () => this.nextHand() },
       ];
     const view = this.match.hand.getView();
     return this.match.hand
@@ -530,7 +529,7 @@ export class TableScene extends Phaser.Scene {
           view.pendingCall?.kind === 'truco',
         );
         return {
-          label: this.night.seals === 7 && label === 'Falta envido' ? 'Falta del alma' : label,
+          label: this.night.seals === 7 && label === 'Falta envido' ? t('lastBid') : label,
           onTap: () => this.applyAction(a),
           envido: a.type === 'envido',
         };
@@ -551,8 +550,8 @@ export class TableScene extends Phaser.Scene {
     const box = (title: string, content: string, buttons: string, cls = '') =>
       `<section class="panel ${cls}"><h2>${escapeText(title)}</h2><div class="copy">${content}</div><div class="row">${buttons}</div></section>`;
     const corner =
-      cmd('Libreta', () => this.popup('book'), '', this.inspected || this.rage, icons.book) +
-      cmd('Menú', () => this.popup('menu'), '', this.inspected || this.rage, icons.gear);
+      cmd(t('book'), () => this.popup('book'), '', this.inspected || this.rage, icons.book) +
+      cmd(t('menu'), () => this.popup('menu'), '', this.inspected || this.rage, icons.gear);
     let header = topBar({
       soul: n.soul,
       attempts: n.attempts,
@@ -567,74 +566,71 @@ export class TableScene extends Phaser.Scene {
       case 'intro':
         area = box(
           'Don Alfredo',
-          '«Bienvenido al limbo. Soy el que reparte. Tenés hasta el alba para recuperar tu alma. El reloj solo avanza cuando se anotan puntos.»<p>Primero a ' +
-            n.goal +
-            '. Sin flor. Cada cinco puntos podés levantarte al terminar la mano.</p>',
-          cmd('Cómo jugar', () => this.popup('help')) + cmd('Que reparta', () => this.beginHand(), 'gold'),
+          t('intro') + '<p>' + t('rules', n.goal) + '</p>',
+          cmd(t('how'), () => this.popup('help')) + cmd(t('deal'), () => this.beginHand(), 'gold'),
         );
         break;
       case 'help':
         area = box(
           'Don Alfredo',
-          `«Dos bazas y te llevás la mano. Si empatan la primera, decide la próxima que tenga ganador. Con tres pardas gana quien es mano.»
-        <p><b>Tu envido · ${calculateEnvido(initialCards(this.match.hand.getView(), 0))}</b> — Dos del mismo palo suman 20 más sus tantos. Las figuras valen cero. Cantá antes de tirar tu primera carta.</p>
-        <p>Las bravas mandan. De mayor a menor, ancho de espada, ancho de basto, siete de espada y siete de oro. Siguen 3, 2, anchos falsos, 12, 11, 10, otros 7, 6, 5 y 4.</p>
-        <p>Mirar fijo repite un gesto. Puede mentir. Para acusar buscá un naipe que se desliza junto a la muñeca. Acertar recupera 10 de alma y errar cuesta 10.</p>
-        <p>Al llegar a cero gastás una vida y volvés al último descanso. Con tres agotadas perdés tu alma. En el séptimo sello perder una falta querida cuesta también el alma equivalente a los puntos que te faltan.</p>`,
-          cmd('Volver', back, 'gold'),
+          [
+            t('h1'),
+            t('h2', calculateEnvido(initialCards(this.match.hand.getView(), 0))),
+            t('h3'),
+            t('h4'),
+            t('h5'),
+            t('h6'),
+          ]
+            .map((line) => '<p>' + escapeText(line) + '</p>')
+            .join(''),
+          cmd(t('back'), back, 'gold'),
           'long',
         );
         break;
       case 'book':
         area = box(
-          'La libreta',
-          (this.book.temporary
-            ? 'Solo disponible en esta sesión. '
-            : 'En este dispositivo · últimas 80 notas.') +
+          t('notes'),
+          (this.book.temporary ? t('temporary') : t('local')) +
             (this.book.notes.length
               ? this.book.notes.map((s) => '<p>' + escapeText(s) + '</p>').join('')
-              : '<p>Al terminar la primera mano, compará lo que dijo con lo que tenía.</p>'),
+              : '<p>' + t('empty') + '</p>'),
           cmd(
-            'Borrar notas',
+            t('erase'),
             () => {
-              if (window.confirm('¿Borrar toda la libreta de este dispositivo?')) {
+              if (window.confirm(t('confirm'))) {
                 this.book.clear();
                 this.render();
               }
             },
             '',
             !this.book.notes.length,
-          ) + cmd('Volver', back, 'gold'),
+          ) + cmd(t('back'), back, 'gold'),
           'long',
         );
         break;
       case 'quit':
-        area = box(
-          '¿Abandonás la mesa?',
-          'Perdés el avance de esta partida. Conservás las notas.',
-          cmd('Salir', exit) + cmd('Seguir', back, 'gold'),
-        );
+        area = box(t('askQuit'), t('warning'), cmd(t('exit'), exit) + cmd(t('resume'), back, 'gold'));
         break;
       case 'menu':
         area = box(
-          'La mesa',
-          'La partida queda en pausa.',
-          cmd('Cómo jugar', () => this.open('help')) +
-            cmd(sound() ? 'Silenciar' : 'Activar sonido', () => {
+          t('table'),
+          t('paused'),
+          cmd(t('how'), () => this.open('help')) +
+            cmd(sound() ? t('mute') : t('sound'), () => {
               sound(!sound());
               this.render();
             }) +
-            cmd('Salir', () => this.open('quit')) +
-            cmd('Volver', back, 'gold'),
+            cmd(t('exit'), () => this.open('quit')) +
+            cmd(t('back'), back, 'gold'),
         );
         break;
       case 'wager':
         area = box(
-          'Vale cuatro querido',
-          'Una vez por partido podés apostar también 15 de alma. La mano sigue valiendo cuatro puntos.',
-          cmd('Paso', () => this.open('play')) +
+          t('bet'),
+          t('risk'),
+          cmd(t('pass'), () => this.open('play')) +
             cmd(
-              'Me juego el alma',
+              t('wager'),
               () => {
                 n.bet = n.usedBet = true;
                 this.open('play');
@@ -645,9 +641,9 @@ export class TableScene extends Phaser.Scene {
         break;
       case 'soul':
         area = box(
-          'Se apagó tu alma',
-          'Quedan ' + n.attempts + ' vidas. Alfredo te devuelve al último descanso o al comienzo del duelo.',
-          cmd('Volver con 100 de alma', () => this.revive(), 'gold'),
+          t('dark'),
+          t('lives', n.attempts) + ' · ' + t('restore'),
+          cmd(t('revive'), () => this.revive(), 'gold'),
         );
         break;
       case 'room':
@@ -672,7 +668,7 @@ export class TableScene extends Phaser.Scene {
             .join('') +
           '</div></div>' +
           cmd(
-            'Mover la vista',
+            t('move'),
             () => {
               const strip = this.layer.querySelector('.pan')!;
               strip.scrollLeft =
@@ -682,22 +678,22 @@ export class TableScene extends Phaser.Scene {
             },
             'panButton',
             false,
-            'Deslizar ↔',
+            t('slide'),
           ) +
           box(
-            'La pulpería',
+            t('room'),
             escapeText(this.memo),
             cmd(
-              n.peek ? 'Pacto aceptado' : 'Ver una carta · −10',
+              n.peek ? t('pact') : t('see'),
               () => {
                 n.changeSoul(-10);
                 n.peek = true;
-                this.memo = 'En la próxima mano vas a ver una de sus cartas.';
+                this.memo = t('nextPeek');
                 this.render();
               },
               '',
               n.peek || n.soul <= 10,
-            ) + cmd('Volver a la mesa', () => this.nextHand(), 'gold'),
+            ) + cmd(t('return'), () => this.nextHand(), 'gold'),
             'explore',
           );
         break;
@@ -705,20 +701,13 @@ export class TableScene extends Phaser.Scene {
         if (this.who === 'D') {
           const freed = this.match.winner === 0;
           area = box(
-            freed ? 'El contrato se rompe' : 'La casa cobra',
-            freed
-              ? 'Alfredo puede cruzar la puerta con vos.'
-              : 'El Diablo se queda con el crupier. Tu libertad sigue en pie.',
+            freed ? t('broken') : t('house'),
+            freed ? t('free') : t('kept'),
             cmd(
-              'Continuar',
+              t('continue'),
               () =>
                 this.finish(
-                  freed
-                    ? [
-                        'Dos al amanecer',
-                        '«La primera ronda la pago yo, pibe.» Alfredo deja el mazo y te sigue a la calle.',
-                      ]
-                    : ['Una sola sombra', 'Cruzás la puerta. Del otro lado, Alfredo vuelve a repartir.'],
+                  freed ? [t('dawn'), t('round')] : [t('shadow'), t('alone')],
                   freed ? 'AE6' : 'AD6',
                 ),
               'gold',
@@ -727,20 +716,18 @@ export class TableScene extends Phaser.Scene {
         } else if (this.match.winner === 0) {
           const unlocked = canRescue(n, this.match.winner);
           area = box(
-            'El séptimo sello',
-            unlocked
-              ? 'El reloj da una campanada. Alfredo mira el contrato. «Vos también viste cómo lo hizo.»'
-              : 'El contrato se abre. ' + this.name + ' espera tu decisión.',
-            cmd('Decidir mi destino', () => this.open('choice'), 'gold') +
-              (unlocked ? cmd('Preguntar por Alfredo', () => this.open('offer')) : ''),
+            t('seventh'),
+            unlocked ? t('witness') : t('waits', this.name),
+            cmd(t('decide'), () => this.open('choice'), 'gold') +
+              (unlocked ? cmd(t('ask'), () => this.open('offer')) : ''),
           );
         } else {
           area = box(
-            'La deuda sigue',
-            'Te quedan ' + n.soul + ' de alma. Podés pedir revancha en esta misma noche.',
-            cmd('Abandonar', exit) +
+            t('debt'),
+            t('again', n.soul),
+            cmd(t('leave'), exit) +
               cmd(
-                'Revancha',
+                t('rematch'),
                 () => {
                   this.newMatch(this.match.rules);
                   this.beginHand();
@@ -752,22 +739,20 @@ export class TableScene extends Phaser.Scene {
         break;
       case 'offer':
         area = box(
-          'La última cláusula',
-          '«Un partido más, por el alma del crupier. La tuya ya es libre.»',
-          cmd('Declinar', () => this.open('choice')) + cmd('Retar al Diablo', () => this.rescue(), 'gold'),
+          t('clause'),
+          t('offer'),
+          cmd(t('decline'), () => this.open('choice')) + cmd(t('challenge'), () => this.rescue(), 'gold'),
         );
         break;
       case 'choice':
         area = box(
-          'Antes del alba',
-          this.who === 'M'
-            ? '«Si te vas ahora… ¿te vas a acordar de mí?»'
-            : '«Ya ganaste. ¿Y si te quedás por gusto?»',
-          cmd('Irme', () => this.choose(false), 'gold') + cmd('Quedarme', () => this.choose(true)),
+          t('before'),
+          this.who === 'M' ? t('choiceM') : t('choiceR'),
+          cmd(t('go'), () => this.choose(false), 'gold') + cmd(t('stay'), () => this.choose(true)),
         );
         break;
       case 'result':
-        area = box(this.result[0], escapeText(this.result[1]), cmd('Volver al inicio', exit, 'gold'));
+        area = box(this.result[0], escapeText(this.result[1]), cmd(t('home'), exit, 'gold'));
         break;
       case 'play':
         area = this.playArea();
@@ -813,12 +798,12 @@ export class TableScene extends Phaser.Scene {
       })
       .join('');
     const specs = this.buttonSpecs();
-    const main = ['Quiero', 'Truco', 'Siguiente mano', 'Ver desenlace'];
+    const main = [t('accept'), 'Truco', t('next'), t('ending')];
     const calls = (envido: boolean) =>
       specs
         .filter((b) => !!b.envido === envido)
         .map((b) => {
-          const reply = !!view.pendingCall && !envido && b.label !== 'Al mazo';
+          const reply = !!view.pendingCall && !envido && b.label !== t('fold');
           const cls = main.includes(b.label) ? 'primary' : reply ? 'reply' : '';
           return cmd(b.label, b.onTap, cls, this.inspected);
         })
@@ -826,11 +811,11 @@ export class TableScene extends Phaser.Scene {
     const skills = this.done
       ? ''
       : cmd(
-          'Chamuyar',
+          t('bluff'),
           () => {
             this.chamuyo = true;
             this.ai = new BasicAi({ bluffChance: this.who === 'R' ? 0.36 : 0.03 });
-            this.memo = '«Tengo el ancho.» ' + (this.who === 'R' ? 'Malena se ríe.' : 'Te mira en silencio.');
+            this.memo = t(`bluff${this.who}`);
             this.act({ R: 'RA6', M: 'MC9', D: 'DA5' }[this.who], 880);
             this.render();
           },
@@ -838,14 +823,14 @@ export class TableScene extends Phaser.Scene {
           this.chamuyo || view.actor !== 0 || (this.inspected && !!this.gesture),
         ) +
         cmd(
-          'Acusar',
+          t('accuse'),
           () => {
             if (this.accused || this.done || this.rage) return;
             const proof = this.evidence;
             this.accused = true;
             this.inspected = false;
             n.accuse(proof);
-            this.memo = proof ? '¡La carta se movió! +10 de alma.' : 'Sin pruebas. −10 de alma.';
+            this.memo = proof ? t('caught') : t('miss');
             this.book.write(this.name + ' · ' + this.memo);
             this.act(
               proof ? anger[this.who] : { R: 'RC6', M: 'MA8', D: 'DC9' }[this.who],
@@ -861,7 +846,7 @@ export class TableScene extends Phaser.Scene {
           this.accused,
         ) +
         cmd(
-          'Mirar fijo · −3',
+          t('focus') + ' · −3',
           () => {
             if (this.evidence) return;
             n.changeSoul(-3);
@@ -873,19 +858,19 @@ export class TableScene extends Phaser.Scene {
           },
           '',
           this.seen || view.actor !== 0 || (this.inspected && !!this.gesture),
-          icons.eye + 'Mirar fijo <span class="cost">♥ −3</span>',
+          icons.eye + t('focus') + ' <span class="cost">♥ −3</span>',
         );
     const headline = this.inspected
-      ? 'Observá las manos'
+      ? t('watch')
       : this.done
         ? n.pause
-          ? 'Descanso disponible'
-          : 'Mano cerrada'
+          ? t('rest')
+          : t('over')
         : view.actor === 1
-          ? this.name + ' piensa…'
+          ? t('thinking', this.name)
           : view.pendingCall
-            ? 'Respondé al canto'
-            : 'Tu turno';
+            ? t('respond')
+            : t('turn');
     const spoken =
       this.memo ||
       (this.peekText + ' ' + (this.match.handCount === 1 ? opening[this.who] : this.tell.remark)).trim();
@@ -893,15 +878,15 @@ export class TableScene extends Phaser.Scene {
       .map((i) => {
         const result = view.trickResults[i];
         const title =
-          result === 0 ? 'Vos' : result === 1 ? this.name : result === 'parda' ? 'Parda' : 'Pendiente';
-        return `<i aria-label="Baza ${i + 1} · ${title}" data-result="${result ?? ''}">${result === 'parda' ? '=' : result === 0 ? '✓' : result === 1 ? '×' : i + 1}</i>`;
+          result === 0 ? t('you') : result === 1 ? this.name : result === 'parda' ? t('tie') : t('pending');
+        return `<i aria-label="${t('trick')} ${i + 1} · ${title}" data-result="${result ?? ''}">${result === 'parda' ? '=' : result === 0 ? '✓' : result === 1 ? '×' : i + 1}</i>`;
       })
       .join('');
     const value = view.trucoPendingLevel ?? view.trucoLevel;
-    return `<div class="round"><div>${marks}</div><span>${view.trucoPendingLevel ? 'A ' : 'Vale '}${value}</span></div><div class="dorsos" aria-label="${view.remainingCards[1].length} cartas rivales">${'<i></i>'.repeat(view.remainingCards[1].length)}</div>
+    return `<div class="round"><div>${marks}</div><span>${t(view.trucoPendingLevel ? 'goal' : 'worth', value)}</span></div><div class="dorsos" aria-label="${t('backs', view.remainingCards[1].length)}">${'<i></i>'.repeat(view.remainingCards[1].length)}</div>
       <div class="evidence"></div><div class="speech">${escapeText(spoken)}</div>
       ${this.renderTricks()}
-      <div class="log" aria-live="polite"><b>${headline}${n.bet ? ' · Alma en juego' : ''}</b> · ${escapeText(this.messages.join(' · '))}</div>
+      <div class="log" aria-live="polite"><b>${headline}${n.bet ? ' · ' + t('atStake') : ''}</b> · ${escapeText(this.messages.join(' · '))}</div>
       <div class="hand" data-n="${view.remainingCards[0].length}"><div class="rig left"></div><div class="rig right"></div>${cards}<div class="rig thumb left"></div><div class="rig thumb right"></div></div>
       <div class="calls left">${calls(true)}</div>
       <div class="calls right">${skills}${calls(false)}</div>`;

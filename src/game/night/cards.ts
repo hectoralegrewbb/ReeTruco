@@ -1,5 +1,6 @@
 /** Carta en pantalla: cada rival reparte con su propio mazo. */
-import { cardLabel, type Card } from '../../engine';
+import { displayCard as cardLabel } from './i18n';
+import { type Card } from '../../engine';
 import type { Rival } from './story';
 import { diabloDeck } from './decks/diablo';
 import { malenaDeck } from './decks/malena';

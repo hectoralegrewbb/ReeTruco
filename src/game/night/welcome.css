@@ -1,0 +1,537 @@
+/* Apertura de la pulpería */
+.night .dealing {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  justify-items: center;
+  align-content: center;
+  gap: 2.2cqh;
+  background: radial-gradient(ellipse at 50% 35%, #76202a 0, #32121c 32%, #11080e 68%, #040308);
+  color: #ffeec9;
+}
+.dealing::before,
+.dealing::after {
+  content: '';
+  position: absolute;
+  inset: 3vmin;
+  pointer-events: none;
+  border: 1px solid #d4a25562;
+  border-radius: 1.2em;
+}
+.dealing::after {
+  inset: calc(3vmin + 5px);
+  border-color: #d4a25533;
+}
+.dealing h1 {
+  font:
+    bold min(9cqh, 15cqw)/1 Georgia,
+    serif;
+  letter-spacing: -0.05em;
+  text-shadow:
+    0 3px #490715,
+    0 0 25px #c7633338;
+}
+.dealing h1 i {
+  color: #ebb260;
+}
+.dealing p {
+  font-size: 1.12em;
+  font-style: italic;
+}
+.shuffle {
+  position: relative;
+  width: min(15cqh, 20cqw);
+  aspect-ratio: 100/155;
+  margin-bottom: 3cqh;
+}
+.shuffle .face {
+  position: absolute;
+  inset: 0;
+  transform-origin: 50% 115%;
+  animation: cutDeck 1.5s ease-in-out infinite;
+  rotate: var(--fan);
+  box-shadow:
+    0 5px 14px #130508ad,
+    inset 0 0 0 1px #6c411d;
+}
+.shuffle .face:first-child {
+  --fan: -26deg;
+}
+.shuffle .face:nth-child(2) {
+  --fan: 0deg;
+  z-index: 1;
+  translate: 0 -8%;
+  animation-delay: -0.1s;
+}
+.shuffle .face:last-child {
+  --fan: 26deg;
+  animation-delay: -0.2s;
+}
+@keyframes cutDeck {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  45% {
+    transform: translateY(-6%);
+  }
+  65% {
+    rotate: calc(var(--fan) * 0.78);
+  }
+}
+.spirits {
+  display: flex;
+  gap: 1.08em;
+  padding-block: 0.65em;
+}
+.spirits i {
+  width: 0.88em;
+  aspect-ratio: 1;
+  border-radius: 0 60% 48% 60%;
+  rotate: 45deg;
+  border: 1px solid #ffce7f88;
+  transition: background 0.2s;
+}
+.spirits .lit {
+  background: radial-gradient(ellipse at 60% 60%, ivory, #ffc866 31%, #f45531 65%, #c12c1d);
+  box-shadow: 0 0 14px #ed562b;
+}
+.loadNumbers,
+.dealing progress {
+  width: min(74cqw, 25rem);
+}
+.loadNumbers {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  font-variant-numeric: tabular-nums;
+}
+.loadNumbers strong {
+  font-size: 1.4em;
+  color: #ffc471;
+}
+.dealing progress {
+  height: 0.45em;
+  appearance: none;
+  border: 0;
+  background: #090307;
+  border-radius: 2px;
+}
+.dealing progress::-webkit-progress-bar {
+  background: #090307;
+}
+.dealing progress::-webkit-progress-value {
+  background: linear-gradient(90deg, #99102a, #ffc86e);
+}
+.dealing progress::-moz-progress-bar {
+  background: #efb358;
+}
+.night .locale {
+  display: flex;
+  align-items: center;
+  gap: 0.35em;
+  position: absolute;
+  z-index: 3;
+  right: max(2.6cqw, env(safe-area-inset-right));
+  top: max(2cqh, env(safe-area-inset-top));
+  border: 1px solid #f1ba7366;
+  border-radius: 0.5em;
+  background: #120909cd;
+  color: #f4d399;
+  padding-inline: 0.65em 0.28em;
+}
+.locale svg {
+  width: 1.2em;
+}
+.locale select {
+  color: inherit;
+  border: 0;
+  cursor: pointer;
+  background: transparent;
+  font: inherit;
+  min-height: clamp(2rem, 5cqh, 3rem);
+}
+.locale option {
+  background: #1a0b12;
+}
+.locale:is(:hover, :focus-within) {
+  outline: 1px solid #f9c16a;
+  background: #3e1319;
+}
+.night .intro {
+  background:
+    linear-gradient(#090307f7, transparent 33% 55%, #19060a76 67%, #0c0508fa 100%),
+    radial-gradient(ellipse, transparent 40%, #070308ab);
+}
+.night .brand {
+  top: 2cqh;
+}
+.night .brand small {
+  font-size: 0.94em;
+  text-transform: uppercase;
+  display: flex;
+  align-items: center;
+  gap: 1em;
+  justify-content: center;
+}
+.brand small::before,
+.brand small::after {
+  content: '';
+  width: min(7.5em, 14cqw);
+  height: 1px;
+  background: linear-gradient(90deg, transparent, #efbd75);
+}
+.brand small::after {
+  rotate: 180deg;
+}
+.night .brand h1 {
+  font-size: min(10.8cqh, 16cqw);
+  letter-spacing: -0.055em;
+}
+.night .brand h1 i {
+  color: #f8c269;
+}
+.night .brand p {
+  margin: 0.25em auto 0;
+  text-shadow:
+    0 2px 4px black,
+    0 0 7px black;
+}
+.night .duo strong {
+  line-height: 1.12;
+}
+.night .duo em {
+  font-size: 0.96em;
+}
+.night .duo button {
+  transition:
+    color 0.21s,
+    filter 0.21s;
+}
+.night .duo button[aria-pressed='true']::after {
+  background: linear-gradient(90deg, transparent, #f9b863, transparent);
+  width: 88%;
+}
+.night .intro footer .row {
+  gap: 0;
+  border: 1px solid #cc955a91;
+  border-radius: 0.45em;
+  overflow: hidden;
+  background: #150911c9;
+}
+.night .intro footer .row button {
+  border: none;
+  box-shadow: none;
+  color: #e9c9a5;
+  background: none;
+  min-width: min(10em, 38cqw);
+  border-radius: 0;
+}
+.night .intro footer .row button[aria-pressed='true'] {
+  color: #ffe7ba;
+  background: linear-gradient(180deg, #702035, #400b1c);
+  box-shadow: inset 0 -2px #e5b46c;
+}
+.night #play {
+  position: relative;
+  background: linear-gradient(160deg, #e8b974, #ffe1a0 45%, #dda057);
+  box-shadow:
+    0 3px 0 #743215,
+    inset 0 0 0 3px #fad398,
+    inset 0 0 0 4px #82412180,
+    0 7px 24px #000a;
+}
+.night #play::before,
+.night #play::after {
+  content: '';
+  width: 0.45em;
+  aspect-ratio: 1;
+  rotate: 45deg;
+  background: currentColor;
+  position: absolute;
+  left: 0.8em;
+  top: 50%;
+  translate: 0 -50%;
+  font-size: 0.6em;
+  color: #6a3019;
+}
+.night #play::after {
+  left: auto;
+  right: 0.8em;
+}
+.night .intro :is(button, select):focus-visible {
+  outline: 2px solid #9beddd;
+  outline-offset: -3px;
+}
+.night .intro button:active {
+  filter: brightness(0.85);
+}
+@container (max-aspect-ratio:17/20) {
+  .night .brand {
+    top: max(10.4cqh, 3.9rem);
+  }
+  .night .locale {
+    font-size: max(0.82rem, 0.9em);
+    top: 1.45cqh;
+  }
+  .night .brand p {
+    max-width: 86cqw;
+    text-wrap: balance;
+  }
+  .night .duo {
+    bottom: 29%;
+  }
+  .night .duo button {
+    padding-inline: 0.1em;
+  }
+  .night .intro footer .row button {
+    min-height: max(2.46rem, 4.9cqh);
+  }
+  .night #play {
+    min-height: max(3rem, 6.7cqh);
+  }
+}
+@container (max-height:530px) and (min-aspect-ratio:17/20) {
+  .night .locale {
+    font-size: 0.9em;
+  }
+  .night .locale select {
+    min-height: 1.75rem;
+  }
+  .night .brand h1 {
+    font-size: 9cqh;
+  }
+  .night .brand p {
+    font-size: 1em;
+  }
+  .night .intro footer {
+    gap: 1.5cqh;
+    bottom: 2%;
+  }
+  .night .duo button {
+    padding: 0.1em;
+  }
+  .night .duo {
+    bottom: 28%;
+  }
+  .night #play {
+    min-height: 10cqh;
+    font-size: 1.2em;
+  }
+}
+
+/* Prólogo. El corte entre poses siempre ocurre con los párpados cerrados. */
+.awakening {
+  position: absolute;
+  inset: 0;
+  isolation: isolate;
+  overflow: hidden;
+  background: #080409;
+  --shut: 1;
+}
+.awakening > div {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+.awakening.paused * {
+  animation-play-state: paused !important;
+}
+.awakening .street {
+  background: var(--calle) 43% center/cover;
+  inset: -2%;
+  filter: blur(8px);
+  animation: recover 9.6s both;
+}
+@keyframes recover {
+  0%,
+  14% {
+    filter: blur(12px) brightness(0.56);
+  }
+  25% {
+    filter: blur(2px);
+  }
+  35%,
+  59% {
+    filter: blur(4px) brightness(0.8);
+  }
+  72% {
+    filter: blur(7px) brightness(0.64);
+  }
+  100% {
+    filter: blur(12px) brightness(0.45);
+  }
+}
+.awakening .rain {
+  inset: -20%;
+  background-image: repeating-linear-gradient(105deg, transparent 0 7px, #ffeec515 8px, transparent 9px 36px);
+  mask-image: repeating-linear-gradient(170deg, #0000 0 32px, black 55px, #0000 89px);
+  animation: shower 0.93s linear infinite;
+}
+@keyframes shower {
+  from {
+    translate: 3% -12%;
+  }
+  to {
+    translate: -2% 10%;
+  }
+}
+.awakening .coat,
+.awakening .palm,
+.awakening .tavern,
+.awakening .wakingHands {
+  display: none;
+}
+.awakening:is([data-beat='touch'], [data-beat='blood']) .coat {
+  display: block;
+  inset: 68% -15% -35%;
+  border-radius: 50% 48% 0 0;
+  background:
+    radial-gradient(ellipse 17% 16% at 52% 16%, #4c0609d9, transparent),
+    linear-gradient(13deg, #070811 42%, #261b21 62%, #17151f 70%, #362b32 76%, #17131d 83%);
+  box-shadow: inset 0 0.4em 1.5em #8a47284a;
+  filter: blur(2px);
+}
+.awakening:is([data-beat='touch'], [data-beat='blood']) .palm {
+  display: block;
+  inset: auto auto -6cqh 52%;
+  width: min(76cqh, 108cqw);
+  aspect-ratio: 1;
+  translate: -46% 0;
+  background: var(--pulso) left bottom/200% 100% no-repeat;
+  filter: drop-shadow(-8px 12px 14px #0c0205bc);
+}
+.awakening[data-beat='touch'] .palm {
+  bottom: -20cqh;
+  animation: press 2.8s both;
+}
+.awakening[data-beat='blood'] .palm {
+  background-position: right bottom;
+  animation: realize 3.8s both;
+}
+@keyframes press {
+  from {
+    transform: translate(10%, 13%);
+  }
+  45%,
+  80% {
+    transform: translate(0, 0);
+  }
+  to {
+    transform: translate(2%, -4%);
+  }
+}
+@keyframes realize {
+  0% {
+    transform: translateY(19%);
+  }
+  32% {
+    transform: translateY(-2%);
+  }
+  72% {
+    transform: translateY(0);
+  }
+  100% {
+    transform: translateY(27%);
+  }
+}
+.awakening[data-beat='tavern'] :is(.street, .rain) {
+  display: none;
+}
+.awakening[data-beat='tavern'] .tavern {
+  display: block;
+  background: var(--mesa) center/cover;
+  animation: focusRoom 2.75s ease-out both;
+}
+@keyframes focusRoom {
+  from {
+    filter: blur(16px) brightness(0.3);
+  }
+  to {
+    filter: none;
+  }
+}
+.awakening[data-beat='tavern'] .wakingHands {
+  display: block;
+  background: var(--hands) center top/contain no-repeat;
+  inset: auto auto -14% 50%;
+  translate: -50% 0;
+  width: min(125cqw, 91cqh);
+  aspect-ratio: 3/2;
+}
+.awakening .vignette {
+  background:
+    radial-gradient(ellipse, transparent 24%, #0803097a 68%, #030206f5 97%),
+    linear-gradient(180deg, #0000 62%, #000b);
+}
+.awakening .lid {
+  background: #030103;
+  filter: blur(5px);
+  inset: -5% -33% 36%;
+  border-radius: 0 0 50% 50%;
+  transform-origin: top;
+  transform: scaleY(var(--shut));
+}
+.awakening .lower {
+  inset: 36% -33% -5%;
+  transform-origin: bottom;
+  border-radius: 50% 50% 0 0;
+}
+.awakening .caption {
+  inset: auto 4% 10%;
+  font-size: clamp(1.05rem, 3.4cqh, 2rem);
+  font-style: italic;
+  text-shadow:
+    0 1px 3px black,
+    0 0 10px black,
+    0 0 20px black;
+}
+.awakening .caption small {
+  font-size: 0.55em;
+  text-transform: uppercase;
+  letter-spacing: 0.19em;
+  margin-bottom: 0.4em;
+}
+.night .awakening .skip {
+  position: absolute;
+  top: max(3cqh, env(safe-area-inset-top));
+  right: max(3cqw, env(safe-area-inset-right));
+  background: #08050b99;
+  border-color: #c79f7077;
+  font-weight: 400;
+}
+.night .awakening .skip:focus:not(:focus-visible) {
+  outline: none;
+}
+.awakening.still * {
+  animation: none !important;
+}
+.awakening.still .street {
+  filter: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  .awakening .street {
+    filter: none;
+  }
+  .awakening .lid,
+  .awakening .rain {
+    display: none;
+  }
+}
+
+/* En vertical el ancho limita el tamaño de la mano. Mantenemos la muñeca en el borde. */
+@container (max-aspect-ratio: 3/4) {
+  .awakening:is([data-beat='touch'], [data-beat='blood']) .palm {
+    width: min(75cqh, 145cqw);
+    bottom: -1cqh;
+  }
+  .awakening[data-beat='touch'] .palm {
+    bottom: min(0px, calc(30cqh - 92cqw));
+  }
+  .awakening .caption {
+    inset: 22% 5% auto;
+  }
+  .awakening .wakingHands {
+    bottom: -1%;
+  }
+}
