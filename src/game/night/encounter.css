@@ -528,6 +528,8 @@
 }
 .threshold .seat {
   translate: -50% var(--anchor);
+  /* Incluso al elegir una silla, las dos puntas caben entre las siluetas. */
+  width: min(var(--size), 44cqw);
 }
 @container (min-aspect-ratio: 6/5) {
   .threshold.remembered[data-scene='hello'] .chat {

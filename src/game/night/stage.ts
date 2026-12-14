@@ -2,6 +2,8 @@ import * as Phaser from 'phaser';
 import type { Rival } from './story';
 import { actorPlacement, room, stageLayout } from './stageLayout';
 import { intensity, poseAt } from './choreography';
+import { drawBody, hasTail } from './tailArt';
+import { drawTail, Tail } from './tail';
 import './night.css';
 import './table.css';
 import './effects.css';
@@ -68,6 +70,12 @@ export class Stage {
   private veil: Phaser.GameObjects.Rectangle;
   private shadow: Phaser.GameObjects.Ellipse;
   private actor: Portrait;
+  private tail: Portrait;
+  private ribbon: Phaser.Textures.CanvasTexture;
+  private tails = { R: new Tail(false), M: new Tail(true) };
+  private tailTime = 0;
+  private tailWidth = 0;
+  private textures = new Map<string, Phaser.Textures.CanvasTexture>();
   private zoom = 1;
   private transition = 0;
   private readonly preference = window.matchMedia('(prefers-reduced-motion: reduce)');
@@ -91,7 +99,7 @@ export class Stage {
     this.room = scene.add.image(0, 0, 'mesa', '__BASE').setOrigin(0.5, 0);
     this.table = scene.add.image(0, 0, 'mesa', 'tabla').setOrigin(0.5, 0);
     this.veil = scene.add.rectangle(0, 0, 1, 1, 0).setOrigin(0).setAlpha(0);
-    this.reflection = scene.add.image(0, 0, 'ME', 'ME4').setVisible(false);
+    this.reflection = scene.add.image(0, 0, this.body('ME4')).setVisible(false);
     this.glow = scene.add.circle(0, 0, 1, 0xffaa25, 0).setVisible(false);
     this.corona = scene.add.graphics().setVisible(false);
     this.sparks = scene.add.graphics().setVisible(false);
@@ -108,15 +116,49 @@ export class Stage {
     for (let i = 0; i < 10; i++)
       this.corona.lineStyle(1.3, 0xffa625, 0.21 * (1 - i / 10)).strokeCircle(0, 0, 101 + i);
     this.shadow = scene.add.ellipse(0, 0, 1, 1, 0x0b0306, 0.42);
+    this.ribbon = this.canvas('tail', 640, 400);
+    this.tail = scene.add.image(0, 0, this.ribbon).setOrigin(0.5, 1).setVisible(false);
     this.actor = scene.add.image(0, 0, 'RB', 'RB3').setOrigin(0.5, 1);
 
     scene.events.on(Phaser.Scenes.Events.UPDATE, this.update, this);
     scene.scale.on(Phaser.Scale.Events.RESIZE, this.layout, this);
     scene.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
+      for (const texture of this.textures.values()) scene.textures.remove(texture.key);
+      this.textures.clear();
       scene.scale.off(Phaser.Scale.Events.RESIZE, this.layout, this);
       scene.events.off(Phaser.Scenes.Events.UPDATE, this.update, this);
     });
   }
+  private canvas(key: string, w: number, h: number) {
+    let texture = this.textures.get(key);
+    if (!texture) {
+      texture = this.scene.textures.createCanvas('night-' + key, w, h)!;
+      this.textures.set(key, texture);
+    }
+    return texture;
+  }
+
+  // Reutilizamos un solo cuadro para los gestos. El reflejo y el plano ancho
+  // de ira tienen texturas propias y se pintan una sola vez por escena.
+  private body(id: string) {
+    const key = id === 'ira' || id === 'ME4' ? id : 'body';
+    const cached = this.textures.get(key);
+    if (key !== 'body' && cached) return cached;
+    const source = this.scene.textures
+      .get(id === 'ira' ? id : id.slice(0, 2))
+      .getSourceImage() as HTMLImageElement;
+    const texture = this.canvas(
+      key,
+      id === 'ira' ? source.naturalWidth : 512,
+      id === 'ira' ? source.naturalHeight : 512,
+    );
+    const ctx = texture.context;
+    ctx.clearRect(0, 0, ctx.canvas.width, ctx.canvas.height);
+    drawBody(ctx, source, id);
+    texture.refresh();
+    return texture;
+  }
+
   show(id: string, exploring = false, focus = false) {
     const changed = this.idle !== id || this.exploring !== exploring;
     this.exploring = exploring;
@@ -138,7 +180,8 @@ export class Stage {
     // Una sola silueta. Los cambios de dibujo se hacen sobre el apoyo de la mesa.
     this.transition = this.scene.time.now;
     this.shown = id;
-    pose(this.actor, id);
+    if (hasTail(id)) this.actor.setTexture(this.body(id).key);
+    else pose(this.actor, id);
     this.glow.setFillStyle(0x030102).setStrokeStyle(2, 0xffcc74);
   }
   layout() {
@@ -183,6 +226,7 @@ export class Stage {
     // El apoyo nunca cambia con la respiración, ni en primeros planos recortados.
     const bottom = place.bottom + (size - place.size) * place.crop;
     this.actor.setPosition(this.room.x, bottom).setDisplaySize(size * place.ratio, size);
+    this.positionTail(time, edge, size);
     this.shadow
       .setPosition(this.room.x, edge + size * 0.028)
       .setDisplaySize(size * 0.83, size * 0.071)
@@ -219,6 +263,30 @@ export class Stage {
     this.reflection
       .setVisible(!this.exploring && (fury || (memory && alpha > 0)))
       .setAlpha(fury ? force * 0.45 : alpha * 0.23);
+  }
+
+  private positionTail(time: number, edge: number, size: number) {
+    this.tail.setVisible(!this.exploring && hasTail(this.shown));
+    if (!this.tail.visible) {
+      this.tailTime = 0;
+      return;
+    }
+    const width = Math.min(315, ((this.room.x - 3) * 400) / size);
+    this.tail.setPosition(this.room.x, edge).setDisplaySize(size * 1.6, size);
+    const delta = this.tailTime ? time - this.tailTime : 0;
+    if (!this.reduced && this.tailTime && delta < 30 && Math.abs(this.tailWidth - width) < 2) return;
+    this.tailTime = time;
+    this.tailWidth = width;
+    const melina = this.shown.startsWith('M');
+    const tail = this.tails[melina ? 'M' : 'R'];
+    const frame = tail.sample(this.shown, delta / 1000, width, this.reduced);
+    const ctx = this.ribbon.context;
+    ctx.clearRect(0, 0, 640, 400);
+    ctx.save();
+    ctx.translate(320, 400);
+    drawTail(ctx, frame, melina);
+    ctx.restore();
+    this.ribbon.refresh();
   }
 
   private update(time: number) {
