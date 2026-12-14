@@ -4,6 +4,7 @@ import { dialogue, type Sister } from './story';
 import { lowMotion, cue } from './stage';
 import './encounter.css';
 
+import { chatText, nickname, type Profile } from './chat';
 import { met } from './encounterMemory';
 
 export function encounter(
@@ -11,7 +12,7 @@ export function encounter(
   goal: 15 | 30,
   source: (s: string) => HTMLImageElement,
   exit: () => void,
-  play: (r: Sister) => void,
+  play: (r: Sister, profile: Profile) => void,
   heard = false,
 ) {
   const known = met(),
@@ -56,6 +57,10 @@ export function encounter(
   const right = steps.findIndex((step) => step.id === 'rightCall');
   function setStage(s: string) {
     root.dataset.scene = s;
+    if (s === 'register') {
+      root.classList.remove('seated', 'both');
+      return;
+    }
     root.classList.toggle('seated', state >= left);
     root.classList.toggle('both', state >= right);
   }
@@ -76,7 +81,7 @@ export function encounter(
     const terms = id === 'stakes';
     setStage(id);
     story.innerHTML = `<section class="chat ${terms ? 'terms' : ''}">
-     <h2 tabindex="-1">${speaker}</h2><p>«${text}»</p>
+     ${speech ? '<p tabindex="-1">' : `<h2 tabindex="-1">${speaker}</h2><p>`}«${text}»</p>
      ${terms ? `<small>${t('goal', goal)} &nbsp; · &nbsp; ${t('soul')} 100 &nbsp; · &nbsp; ${t('lives', 3)}</small>` : ''}
      <div class="row">
       ${terms ? `<button data-home>${t('home')}</button><button data-help>${t('how')}</button>` : ''}
@@ -94,16 +99,47 @@ export function encounter(
       next.disabled = true;
       cue(172, 0.13);
       state++;
-      if (state === steps.length) select();
+      if (state === steps.length) register();
       else draw();
     };
     focusTitle();
   }
-  function select() {
+  function register() {
+    setStage('register');
+    const copy = chatText();
+    story.innerHTML = `<form class="chat register" autocomplete="off">
+      <h2 tabindex="-1">Don Alfredo</h2>
+      <p>«${copy.ask}»</p>
+      <input data-alias aria-label="${copy.alias}" placeholder="${copy.alias}" maxlength="24" autocomplete="off" autocorrect="off" spellcheck="false" aria-describedby="aliasInfo">
+      <span id="aliasInfo" role="status">${copy.info}</span>
+      <label><input type="checkbox" checked> ${copy.wall}</label>
+      <div class="row"><button type="button" data-blank>${copy.blank}</button>
+      <button type="submit" class="gold" disabled>${copy.write}</button></div></form>`;
+    const form = story.querySelector('form')!;
+    const input = form.querySelector<HTMLInputElement>('[data-alias]')!;
+    const wall = form.querySelector<HTMLInputElement>('[type=checkbox]')!;
+    const submit = form.querySelector<HTMLButtonElement>('[type=submit]')!;
+    const info = form.querySelector('#aliasInfo')!;
+    input.oninput = () => {
+      submit.disabled = !nickname(input.value);
+      const invalid = submit.disabled && !!input.value;
+      input.setAttribute('aria-invalid', String(invalid));
+      info.textContent = invalid ? copy.error : copy.info;
+    };
+    form.querySelector<HTMLButtonElement>('[data-blank]')!.onclick = () =>
+      select({ alias: '', wall: wall.checked });
+    form.onsubmit = (event) => {
+      event.preventDefault();
+      const alias = nickname(input.value);
+      if (alias) select({ alias, wall: wall.checked });
+    };
+    focusTitle();
+  }
+  function select(profile: Profile) {
     setStage('select');
     story.innerHTML = `<div class="choose">
     <div class="ask"><small>${t('goal', goal)}</small><h2 tabindex="-1">${t('who')}</h2></div>
-    <div class="seats"><button data-r="R" aria-pressed="false">${t('onLeft')}</button><button data-r="M" aria-pressed="false">${t('onRight')}</button></div>
+    <div class="seats"><button data-r="R" aria-pressed="false" aria-label="${t('onLeft')}"></button><button data-r="M" aria-pressed="false" aria-label="${t('onRight')}"></button></div>
     <footer><p></p><button id="play" class="gold" disabled>${t('withHer')}</button></footer>
    </div>`;
     const confirm = story.querySelector<HTMLButtonElement>('#play')!;
@@ -130,7 +166,7 @@ export function encounter(
       const chosen = choice;
       setStage('reveal');
       story.innerHTML = `<section class="chat">
-        <h2 tabindex="-1">???</h2><p>«${t(chosen === 'M' ? 'meetM' : 'meetR')}»</p>
+        <p tabindex="-1">«${t(chosen === 'M' ? 'meetM' : 'meetR')}»</p>
         <div class="row"><button data-deal class="gold" disabled>${t('deal')}</button></div>
       </section>`;
       const deal = story.querySelector<HTMLButtonElement>('[data-deal]')!;
@@ -139,7 +175,7 @@ export function encounter(
       });
       deal.onclick = () => {
         deal.disabled = true;
-        play(chosen);
+        play(chosen, profile);
       };
       focusTitle();
     };

@@ -47,11 +47,12 @@ export function scoreSheet(
   rivalName: string,
   goal: number,
   handCount: number,
+  alias = '',
 ): string {
   const column = (name: string, points: number) =>
     `<div><em>${escapeText(name)}</em>${tally(points)}<b>${points}</b></div>`;
-  return `<section class="sheet" aria-label="${t('you')} ${score[0]}, ${escapeText(rivalName)} ${score[1]}. ${t('goal', goal)}">
-    ${column(t('you').toUpperCase(), score[0])}${column(rivalName.toUpperCase(), score[1])}<small>${t('goal', goal)} · ${t('hand')} ${handCount}</small></section>`;
+  return `<section class="sheet" aria-label="${escapeText(alias || t('you'))} ${score[0]}, ${escapeText(rivalName)} ${score[1]}. ${t('goal', goal)}">
+    ${column((alias || t('you')).toUpperCase(), score[0])}${column(rivalName.toUpperCase(), score[1])}<small>${t('goal', goal)} · ${t('hand')} ${handCount}</small></section>`;
 }
 
 export function tableProps(): string {
