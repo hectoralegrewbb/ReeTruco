@@ -1,5 +1,12 @@
 # ReeTruco · Una sola noche
 
+## 14 de diciembre de 2026 · Voces de Malena y Melina
+
+- Se integran seis tomas en español, tres por hermana. Durante el juego se escuchan fragmentos para la primera mano, el chamuyo y las jugadas confirmadas. Malena responde a un ancho bravo ganador y canta su retruco. Melina anuncia 33 solo si ganó el envido aceptado con ese puntaje.
+- En la pausa, con el sonido activo, «Voz de Malena» y «Voz de Melina» permiten escuchar cada escena completa con subtítulos, gestos y movimiento de cola. Volver, cambiar de escena u ocultar la pestaña corta la voz. Se respeta la preferencia de movimiento reducido.
+- Los MP3 se sirven desde el sitio del juego. La mesa en español carga solo los tres de la rival elegida y libera los audios decodificados al salir. Sin nuevas claves de almacenamiento ni servicios externos. No cambian las reglas, los puntos ni la IA.
+- Pasaron 157 pruebas y la compilación. Se verificaron ambas rivales en Chromium con controles táctiles emulados de 320 a 1024 px, el reintento al fallar la descarga y el recorrido desde el inicio en la versión compilada. Quedan pendientes la prueba en un teléfono físico y el aviso previo de Vite por el tamaño del paquete principal.
+
 ## 14 de diciembre de 2026 · Colas de Malena y Melina
 
 - Las dos rivales alternan barrido bajo, arco alto, amague y latigazo en ambos sentidos. Conservan el lado al cambiar de gesto y tienen ritmos diferentes. Con movimiento reducido la cola queda quieta.

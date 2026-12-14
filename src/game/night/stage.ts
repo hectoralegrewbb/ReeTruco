@@ -74,6 +74,7 @@ export class Stage {
   private ribbon: Phaser.Textures.CanvasTexture;
   private tails = { R: new Tail(false), M: new Tail(true) };
   private tailTime = 0;
+  private tailPace = 1;
   private tailWidth = 0;
   private textures = new Map<string, Phaser.Textures.CanvasTexture>();
   private zoom = 1;
@@ -265,6 +266,10 @@ export class Stage {
       .setAlpha(fury ? force * 0.45 : alpha * 0.23);
   }
 
+  setTailPace(pace: number) {
+    this.tailPace = pace;
+  }
+
   private positionTail(time: number, edge: number, size: number) {
     this.tail.setVisible(!this.exploring && hasTail(this.shown));
     if (!this.tail.visible) {
@@ -279,7 +284,7 @@ export class Stage {
     this.tailWidth = width;
     const melina = this.shown.startsWith('M');
     const tail = this.tails[melina ? 'M' : 'R'];
-    const frame = tail.sample(this.shown, delta / 1000, width, this.reduced);
+    const frame = tail.sample(this.shown, (delta / 1000) * this.tailPace, width, this.reduced);
     const ctx = this.ribbon.context;
     ctx.clearRect(0, 0, 640, 400);
     ctx.save();
@@ -317,6 +322,9 @@ export function sound(on?: boolean) {
     if (audio.state === 'suspended') void audio.resume().catch(() => {});
   }
   return enabled;
+}
+export function voiceContext() {
+  return enabled ? audio : undefined;
 }
 export function cue(hz = 235, duration = 0.14) {
   if (!enabled || !audio) return;

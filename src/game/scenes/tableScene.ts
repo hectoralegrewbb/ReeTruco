@@ -2,7 +2,7 @@ import { Conversation, chatText, phrase, type Profile, type Topic } from '../nig
 import '../night/chat.css';
 import { Humor, humorText, type Special } from '../night/humor';
 import { remember } from '../night/encounterMemory';
-import { t, displayCard as cardLabel } from '../night/i18n';
+import { language, t, displayCard as cardLabel } from '../night/i18n';
 import * as Phaser from 'phaser';
 import { BasicAi, initialCards, type TrucoAi } from '../../ai/basicAi';
 import {
@@ -29,12 +29,23 @@ import {
 } from '../night/story';
 import { Book } from '../night/book';
 import { Replay } from '../night/replay';
-import { Stage, overlay, cue, sound, anger, lowMotion } from '../night/stage';
+import { Stage, overlay, cue, sound, anger, lowMotion, voiceContext } from '../night/stage';
 import { idlePose, playPose } from '../night/rivalHand';
 import { callLabel, fadeIn, shake, stamp } from '../night/effects';
 import { escapeText, face } from '../night/cards';
 import { captureCards, captureHud, dealCards } from '../night/cardMotion';
 import { flight, landing } from '../night/choreography';
+import { VoicePlayer } from '../night/voicePlayer';
+import {
+  banter,
+  greeting,
+  reaction as voiceReaction,
+  recordings,
+  type Beat,
+  type Clip,
+  type Recording,
+} from '../night/voices';
+import '../night/voices.css';
 import { icons, scoreSheet, tableProps, topBar } from '../night/hud';
 
 const human = 0,
@@ -52,6 +63,7 @@ type Panel =
   | 'result'
   | 'soul'
   | 'quit'
+  | 'voices'
   | 'menu'
   | 'wager';
 type Button = { label: string; onTap: () => void; disabled?: boolean; envido?: boolean };
@@ -61,6 +73,11 @@ export class TableScene extends Phaser.Scene {
   private ai!: TrucoAi;
   private layer!: HTMLElement;
   private stage!: Stage;
+  private voices?: VoicePlayer;
+  private beat?: Beat;
+  private sample?: Recording;
+  private speech = '';
+  private voiceDelay?: Phaser.Time.TimerEvent;
   private night!: Night;
   private replay!: Replay;
   private book = new Book();
@@ -177,11 +194,13 @@ export class TableScene extends Phaser.Scene {
     this.fadedPanel = undefined;
     this.layer = overlay(this);
     this.stage = new Stage(this, this.layer);
+    this.setupVoices();
     this.layer.onclick = (e) => {
       const b = (e.target as Element).closest<HTMLButtonElement>('button[data-i]');
       if (!b || b.disabled || !this.layer.contains(b)) return;
       const cmd = this.buttons[Number(b.dataset.i)];
       if (cmd && !cmd.disabled) {
+        if (this.panel === 'play') this.stopVoice();
         if (cmd.label !== t('mute') && !(this.panel === 'room' && this.knocks !== null)) cue();
         cmd.onTap();
       }
@@ -195,6 +214,7 @@ export class TableScene extends Phaser.Scene {
     let away: number | undefined;
     const visibility = () => {
       if (document.hidden) {
+        this.stopVoice();
         away = this.talk.wall && this.panel === 'play' && this.who !== 'D' ? Date.now() : undefined;
         return;
       }
@@ -205,6 +225,7 @@ export class TableScene extends Phaser.Scene {
       away = undefined;
     };
     const dismiss = (event: KeyboardEvent) => {
+      if (this.panel === 'voices' && event.key === 'Escape') this.open('menu');
       if (this.panel === 'chat' && event.key === 'Escape') this.open('play');
     };
     document.addEventListener('visibilitychange', visibility);
@@ -212,6 +233,10 @@ export class TableScene extends Phaser.Scene {
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
       document.removeEventListener('visibilitychange', visibility);
       document.removeEventListener('keydown', dismiss);
+      this.voiceDelay?.remove(false);
+      this.voiceDelay = undefined;
+      this.voices?.dispose();
+      this.voices = this.sample = this.beat = undefined;
       this.clearPose();
       this.humor = new Humor(this.night.sister);
       this.claim = undefined;
@@ -220,6 +245,66 @@ export class TableScene extends Phaser.Scene {
       this.buttons = [];
       this.layer.replaceChildren();
     });
+  }
+
+  private setupVoices() {
+    const context = voiceContext();
+    if (!context || this.voices || language() !== 'es' || this.who === 'D') return;
+    this.voices = new VoicePlayer(context, (beat) => {
+      this.beat = beat;
+      if (!beat) this.sample = undefined;
+      this.drawStage();
+      if (this.panel === 'voices') {
+        this.previewStatus(beat ? beat[1] : 'Elegí una escena para escucharla.');
+      } else if (this.panel === 'play') {
+        const bubble = this.layer.querySelector('.speech');
+        if (bubble) bubble.textContent = beat?.[1] || this.speech;
+      }
+    });
+    this.voices.preload(recordings[this.who]);
+  }
+
+  private stopVoice() {
+    this.voiceDelay?.remove(false);
+    this.voiceDelay = undefined;
+    this.voices?.stop();
+    this.sample = undefined;
+    if (this.panel === 'voices') this.previewStatus('Elegí una escena para escucharla.');
+  }
+
+  private speak(clip?: Clip, delay = 0) {
+    if (!clip || !this.voices || !sound() || this.who === 'D') return;
+    const play = () => {
+      this.voiceDelay = undefined;
+      if (this.panel !== 'play' || document.hidden || this.inspected || this.evidence || !sound()) return;
+      void this.voices?.play(clip);
+    };
+    if (delay) this.voiceDelay = this.time.delayedCall(delay, play);
+    else play();
+  }
+
+  private previewStatus(message: string) {
+    const status = this.layer.querySelector('.voiceSamples output');
+    if (status) status.textContent = message;
+    const who = this.who;
+    if (who === 'D') return;
+    this.layer.querySelectorAll('.voiceSamples .take').forEach((button, i) => {
+      const active = this.sample === recordings[who][i];
+      button.setAttribute('aria-pressed', String(active));
+    });
+  }
+
+  private async preview(take: Recording) {
+    const same = this.sample === take;
+    this.stopVoice();
+    if (same) return;
+    this.sample = take;
+    this.previewStatus('Preparando la voz de ' + this.name + '…');
+    const played = await this.voices?.play({ take }, true);
+    if (played === false && this.panel === 'voices' && this.sample === take) {
+      this.sample = undefined;
+      this.previewStatus('No se pudo reproducir. Tocá la escena para reintentar.');
+    }
   }
 
   private clearPose() {
@@ -277,7 +362,15 @@ export class TableScene extends Phaser.Scene {
                       ? 'DD6'
                       : 'MD2'
                 : this.lastPose || idlePose(this.who, this.rivalCards);
-    this.stage.show(id, panel === 'room', this.seen && id === this.tell.pose);
+    // La coreografía del reparto, las pruebas y la furia conservan prioridad.
+    const performing =
+      panel === 'voices' || (panel === 'play' && !this.lastPose && !this.inspected && !this.rage);
+    this.stage.setTailPace(this.beat?.[3] ?? 1);
+    this.stage.show(
+      this.beat && performing && !lowMotion() ? this.beat[2] : id,
+      panel === 'room',
+      this.seen && id === this.tell.pose,
+    );
     this.layer.dataset.rival = this.who;
     this.layer.dataset.fury = this.rage && panel === 'play' ? this.who : '';
     this.layer.classList.toggle('proof', this.evidence && panel === 'play');
@@ -285,6 +378,7 @@ export class TableScene extends Phaser.Scene {
   }
 
   private beginHand() {
+    this.stopVoice();
     this.panel = 'play';
     // Las pistas físicas siempre preceden al turno, nunca corren detrás de un diálogo.
     const trial =
@@ -301,12 +395,14 @@ export class TableScene extends Phaser.Scene {
       );
     } else this.act(this.match.handCount === 1 ? this.who + 'B3' : this.tell.pose, 900);
     this.render();
+    if (this.voices && this.match.handCount === 1 && this.who !== 'D') this.speak(greeting(this.who), 960);
     if (!lowMotion()) dealCards(this.layer, this.match.hand.mano);
     this.scheduleAi();
   }
 
   private applyAction(action: HandAction): void {
     if (this.panel !== 'play' || this.done || this.inspected || !this.match.hand.isLegal(action)) return;
+    this.stopVoice();
     this.reply = this.aside = '';
     this.door = false;
     if (action.player === rival) this.waited = true;
@@ -450,6 +546,19 @@ export class TableScene extends Phaser.Scene {
     }
     this.render();
     animate?.();
+    if (
+      this.voices &&
+      this.panel === 'play' &&
+      !this.aside &&
+      (this.done || (!this.peekText && !this.seen))
+    ) {
+      const trick = events.find((e) => e.type === 'trickResolved');
+      const played = trick ? viewAfter.tricks[trick.trickIndex][human] : null;
+      const clip = voiceReaction(this.who, events, played, this.match.handCount);
+      const delay =
+        action.type === 'playCard' && !lowMotion() ? (action.player === rival ? landing : flight) : 0;
+      this.speak(clip, delay);
+    }
     this.lastPlayed = '';
     this.scheduleAi();
   }
@@ -647,6 +756,7 @@ export class TableScene extends Phaser.Scene {
   private render(): void {
     const entering = this.panel !== this.fadedPanel;
     const animateHud = !entering && !lowMotion() ? captureHud(this.layer) : undefined;
+    if (entering) this.stopVoice();
     if (entering) this.layer.querySelector('.stamp')?.remove();
     this.fadedPanel = this.panel;
     this.buttons = [];
@@ -674,7 +784,7 @@ export class TableScene extends Phaser.Scene {
     const box = (title: string, content: string, buttons: string, cls = '') =>
       `<section class="panel ${cls}"><h2>${escapeText(title)}</h2><div class="copy">${content}</div><div class="row">${buttons}</div></section>`;
     const corner =
-      this.panel === 'chat'
+      this.panel === 'chat' || this.panel === 'voices'
         ? ''
         : cmd(t('book'), () => this.popup('book'), '', this.inspected || this.rage, icons.book) +
           cmd(t('menu'), () => this.popup('menu'), '', this.inspected || this.rage, icons.gear);
@@ -762,6 +872,27 @@ export class TableScene extends Phaser.Scene {
       case 'quit':
         area = box(t('askQuit'), t('warning'), cmd(t('exit'), exit) + cmd(t('resume'), back, 'gold'));
         break;
+      case 'voices': {
+        if (this.who === 'D') break;
+        const clips = recordings[this.who];
+        area = box(
+          'Voz de ' + this.name,
+          '<output aria-live="polite">Elegí una escena para escucharla.</output>',
+          clips
+            .map((take) =>
+              cmd(
+                take.title,
+                () => void this.preview(take),
+                'take',
+                false,
+                '<span aria-hidden="true"></span>' + escapeText(take.title),
+              ),
+            )
+            .join('') + cmd(t('back'), () => this.open('menu'), 'gold'),
+          'voiceSamples',
+        );
+        break;
+      }
       case 'menu':
         area = box(
           t('table'),
@@ -769,8 +900,12 @@ export class TableScene extends Phaser.Scene {
           cmd(t('how'), () => this.open('help')) +
             cmd(sound() ? t('mute') : t('sound'), () => {
               sound(!sound());
+              this.setupVoices();
               this.render();
             }) +
+            (this.voices && sound() && this.who !== 'D'
+              ? cmd('Voz de ' + this.name, () => this.open('voices'))
+              : '') +
             (this.who === 'D'
               ? ''
               : cmd(this.talk.wall ? chatText().off : chatText().on, () => {
@@ -1016,6 +1151,10 @@ export class TableScene extends Phaser.Scene {
         );
     }
     if (entering) fadeIn(this.layer);
+    if (entering && this.panel === 'voices') {
+      this.previewStatus('Elegí una escena para escucharla.');
+      this.layer.querySelector<HTMLElement>('.take')?.focus({ preventScroll: true });
+    }
     if (entering && this.panel === 'chat')
       this.layer.querySelector<HTMLElement>('.topic')?.focus({ preventScroll: true });
     animateHud?.();
@@ -1092,6 +1231,7 @@ export class TableScene extends Phaser.Scene {
       880,
     );
     this.open('play');
+    if (id && this.voices) this.speak(banter(this.who, id));
   }
 
   private playArea() {
@@ -1255,6 +1395,7 @@ export class TableScene extends Phaser.Scene {
     const primary = this.reply || this.aside || this.memo;
     const spoken =
       primary || (this.peekText + ' ' + (this.match.handCount === 1 ? greeting : this.tell.remark)).trim();
+    this.speech = spoken;
     if (!this.done && (this.seen || (!primary && this.match.handCount !== 1))) this.tellShown = true;
     const marks = [0, 1, 2]
       .map((i) => {
@@ -1266,7 +1407,7 @@ export class TableScene extends Phaser.Scene {
       .join('');
     const value = view.trucoPendingLevel ?? view.trucoLevel;
     return `<div class="round"><div>${marks}</div><span>${t(view.trucoPendingLevel ? 'goal' : 'worth', value)}</span></div><div class="dorsos" aria-label="${t('backs', view.remainingCards[1].length)}">${'<i></i>'.repeat(view.remainingCards[1].length)}</div>
-      <div class="evidence"></div><div class="speech" aria-live="polite">${escapeText(spoken)}</div>
+      <div class="evidence"></div><div class="speech" aria-live="polite">${escapeText(this.beat?.[1] || spoken)}</div>
       ${this.renderTricks()}
       <div class="log" aria-live="polite"><b>${headline}${n.bet ? ' · ' + t('atStake') : ''}</b> · ${escapeText(this.messages.join(' · '))}</div>
       <div class="hand" data-n="${view.remainingCards[0].length}"><div class="rig left"></div><div class="rig right"></div>${cards}<div class="rig thumb left"></div><div class="rig thumb right"></div></div>
