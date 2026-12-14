@@ -12,7 +12,7 @@
 .threshold {
   position: absolute;
   inset: 0;
-  overflow: hidden;
+  overflow: clip;
   isolation: isolate;
   background: #0c050a;
   color: #ffecca;
@@ -558,5 +558,84 @@
   .threshold .seat canvas,
   .threshold .inn {
     transition: none !important;
+  }
+}
+
+.night .threshold .seats button[aria-pressed='false']::after {
+  display: none;
+}
+.threshold .chat.register {
+  width: min(94%, 32rem);
+  padding: clamp(0.7rem, 2.2cqh, 1.5rem);
+  max-height: 68%;
+  gap: clamp(0.3rem, 1cqh, 0.8rem);
+  overflow-y: auto;
+  justify-content: safe center;
+}
+.threshold .register > * {
+  flex-shrink: 0;
+}
+.threshold .register [data-alias] {
+  font:
+    max(1rem, 1.1em) Georgia,
+    serif;
+  text-align: center;
+  width: min(100%, 18em);
+  padding: 0.5em;
+  border: 1px solid #bc8e56;
+  border-radius: 0.28em;
+  background: #10080a;
+  color: var(--cream);
+}
+.threshold .register input:focus-visible {
+  outline: 2px solid #9beddd;
+  outline-offset: 2px;
+}
+.threshold .register input[aria-invalid='true'],
+.register [aria-invalid='true'] + span {
+  border-color: #ff927e;
+  color: #ffb196;
+}
+.threshold .register label {
+  display: flex;
+  align-items: center;
+  gap: 0.5em;
+  min-height: 2.4rem;
+  cursor: pointer;
+}
+.threshold .register input[type='checkbox'] {
+  accent-color: var(--gold);
+  width: 1.25rem;
+  height: 1.25rem;
+}
+.threshold .register :is(label, span) {
+  font-size: max(0.8rem, 1em);
+}
+.threshold .register span {
+  color: #e5bf89;
+}
+.threshold .register .row button {
+  min-height: 2.45rem;
+  padding-inline: 0.8em;
+}
+.threshold[data-scene='register'] .host {
+  top: 48%;
+}
+@container (min-aspect-ratio: 6/5) {
+  .threshold[data-scene='register'] .host {
+    left: 22%;
+    top: 57%;
+  }
+  .threshold .chat.register {
+    right: 29%;
+    bottom: 50%;
+    translate: 50% 50%;
+    width: min(54%, 34rem);
+    max-height: 95%;
+  }
+}
+@container (max-height: 455px) and (max-aspect-ratio: 6/5) {
+  .threshold .chat.register {
+    max-height: 94%;
   }
 }

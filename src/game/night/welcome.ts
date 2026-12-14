@@ -67,8 +67,8 @@ export function welcomeDealer(goal: 15 | 30, help: boolean) {
 export function chooseRival(goal: 15 | 30) {
   return `<div class="intro rivals">
    <div class="brand"><small>${t('goal', goal)}</small><h2 tabindex="-1">${t('choose')}</h2></div>
-   <div class="duo"><button data-r="R"><strong>${t('onLeft')}</strong><em>${t('bold')}</em></button>
-   <button data-r="M"><strong>${t('onRight')}</strong><em>${t('quiet')}</em></button></div>
+   <div class="duo"><button data-r="R" aria-label="${t('onLeft')}"></button>
+   <button data-r="M" aria-label="${t('onRight')}"></button></div>
    <footer><p aria-live="polite"></p><button class="gold" id="play" disabled>${t('deal')}</button></footer>
  </div>`;
 }

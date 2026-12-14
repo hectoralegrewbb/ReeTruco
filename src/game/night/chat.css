@@ -1,0 +1,195 @@
+.night .sheet > div:first-child em {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.night .panel.chatOptions {
+  top: auto;
+  bottom: 3%;
+  width: min(94%, 34rem);
+  max-height: 60%;
+  gap: 1.5cqh;
+  overflow-y: auto;
+}
+.chatOptions .copy {
+  display: none;
+}
+.night .chatOptions .row {
+  width: 100%;
+  flex-direction: column;
+  align-items: stretch;
+  flex-wrap: nowrap;
+}
+.night .chatOptions .row button {
+  min-height: clamp(2.5rem, 5.6cqh, 3.3rem);
+  white-space: normal;
+  text-wrap: balance;
+  font-size: max(0.9rem, 1em);
+}
+.night .chatOptions .row .cancel {
+  background: none;
+  box-shadow: none;
+  color: var(--gold);
+  border-color: transparent;
+}
+@container (min-aspect-ratio: 6/5) and (max-height: 530px) {
+  .night .panel.chatOptions {
+    max-height: 94%;
+    width: min(55%, 26rem);
+    left: auto;
+    right: 2%;
+    transform: none;
+    bottom: 4%;
+  }
+  .night .chatOptions .row button {
+    min-height: clamp(2.1rem, 10cqh, 2.8rem);
+    font-size: max(0.8rem, 1em);
+  }
+}
+.night .magic {
+  --ember: 255 152 56;
+  --side: 24%;
+  --intensity: 0.32;
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.22s;
+  background:
+    linear-gradient(to top, rgb(25 4 18 / calc(var(--depth) * 0.42)), transparent 56%),
+    radial-gradient(ellipse 37% 40% at 82% 15%, rgb(9 4 23 / calc(var(--depth) * 0.55)), transparent);
+}
+.night[data-panel='play'][data-fury='']:not(.proof, .reading) .magic {
+  opacity: 1;
+}
+.night[data-rival='M'] .magic {
+  --ember: 101 218 255;
+  --side: 76%;
+}
+.night[data-rival='D'] .magic {
+  --ember: 255 76 43;
+  --side: 50%;
+}
+.night:is([data-bond='warm'], [data-bond='cold']) .magic {
+  --intensity: 0.56;
+}
+.magic::before,
+.magic::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(
+    ellipse 26% 32% at var(--side) calc(var(--edge) - 10%),
+    rgb(var(--ember) / var(--intensity)),
+    transparent 78%
+  );
+  opacity: calc(0.78 - var(--depth) * 0.3);
+  transition: opacity 0.27s;
+}
+.magic::after {
+  background: radial-gradient(
+    ellipse 33% 1.9% at var(--side) var(--edge),
+    rgb(var(--ember) / 0.62),
+    transparent
+  );
+  animation: reflectionSweep 8s ease-in-out infinite alternate;
+}
+.night[data-bond='warm'] .magic::before {
+  background: radial-gradient(ellipse 42% 34% at 29% 80%, #f984245c, transparent);
+}
+.magic i {
+  position: absolute;
+  left: var(--x);
+  top: calc(var(--edge) - var(--y));
+  width: clamp(1.5px, 0.32cqh, 3.5px);
+  aspect-ratio: 1;
+  border-radius: 100%;
+  background: rgb(var(--ember));
+  box-shadow: 0 0 0.42em 0.05em rgb(var(--ember) / 0.85);
+  opacity: 0.6;
+  animation: fireDust var(--speed) var(--delay) ease-in-out infinite both;
+}
+.night[data-rival='M'] .magic i,
+.night[data-rival='D'] .magic i:nth-child(even) {
+  left: auto;
+  right: var(--x);
+}
+.magic i:nth-child(3n) {
+  height: 0.55em;
+  border-radius: 50%;
+  width: 1.5px;
+}
+@keyframes reflectionSweep {
+  from {
+    translate: -9%;
+  }
+  to {
+    translate: 9%;
+  }
+}
+@keyframes fireDust {
+  0% {
+    opacity: 0;
+    transform: translate(0, 2cqh);
+  }
+  29% {
+    opacity: 0.85;
+  }
+  65% {
+    transform: translate(1.5cqw, -7cqh);
+    opacity: 0.45;
+  }
+  100% {
+    transform: translate(-0.45cqw, -13cqh);
+    opacity: 0;
+  }
+}
+.night[data-mate='near'] .mate,
+.night[data-bond='warm'] .vela {
+  translate: 1.5cqh 2.2cqh;
+}
+.night[data-mate='far'] .mate {
+  translate: -1cqh -1.6cqh;
+}
+.night[data-mate='center'] .mate {
+  translate: 2.6cqh;
+}
+.night[data-mate='two'] .mate::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: var(--mate) center/contain no-repeat;
+  translate: 65% 11%;
+}
+@container (max-aspect-ratio: 17/20) {
+  .night .sheet > div:nth-child(2) em {
+    font-size: min(1.48cqh, 2.08cqw);
+  }
+  .night[data-mate]:not([data-mate='']) .mate {
+    display: block;
+    left: 2cqw;
+    height: 8cqh;
+    top: calc(var(--edge) - 7.3cqh);
+    translate: none;
+  }
+  .night[data-mate='near'] .mate {
+    translate: 3cqw;
+  }
+  .night[data-mate='far'] .mate {
+    scale: 0.83;
+    translate: 0 -1.2cqh;
+  }
+  .night[data-mate='center'] .mate {
+    translate: 6cqw;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .night .magic,
+  .night .magic::before,
+  .night .magic::after,
+  .night .magic i {
+    transition: none;
+    animation: none;
+  }
+}

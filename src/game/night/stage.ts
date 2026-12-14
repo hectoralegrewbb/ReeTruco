@@ -74,6 +74,7 @@ export class Stage {
   private reduced = this.preference.matches;
   private placement?: ReturnType<typeof actorPlacement>;
   private reflection: Portrait;
+  private echo = 0;
   private glow: Phaser.GameObjects.Arc;
   private corona: Phaser.GameObjects.Graphics;
   private sparks: Phaser.GameObjects.Graphics;
@@ -204,7 +205,20 @@ export class Stage {
         this.sparks.lineStyle(1.2, 0xffc565, power).lineBetween(x, y, x - 1, y + 3 + (i % 4));
       }
     }
-    this.reflection.setVisible(!this.exploring && this.idle === 'ME5').setAlpha(force * 0.45);
+    const fury = this.idle === 'ME5';
+    const memory =
+      this.root.dataset.bond === 'cold' &&
+      this.root.dataset.panel === 'play' &&
+      this.idle.startsWith('M') &&
+      !this.focus &&
+      !this.root.classList.contains('proof');
+    if (!memory || fury) this.echo = 0;
+    else if (!this.echo) this.echo = time;
+    const lag = time - this.echo;
+    const alpha = this.reduced ? 0 : Math.max(0, Math.min(1, (lag - 220) / 260, (1830 - lag) / 260));
+    this.reflection
+      .setVisible(!this.exploring && (fury || (memory && alpha > 0)))
+      .setAlpha(fury ? force * 0.45 : alpha * 0.23);
   }
 
   private update(time: number) {

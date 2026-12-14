@@ -86,8 +86,8 @@ export class MenuScene extends Phaser.Scene {
             this.easy ? 15 : 30,
             (key) => this.textures.get(key).getSourceImage() as HTMLImageElement,
             () => this.scene.restart(),
-            (rival) =>
-              this.scene.start('table', { rules: this.easy ? easyRules : normalRules, rival, heard }),
+            (rival, profile) =>
+              this.scene.start('table', { rules: this.easy ? easyRules : normalRules, rival, heard, profile }),
             heard,
           );
           this.events.once(Phaser.Scenes.Events.SHUTDOWN, dispose);

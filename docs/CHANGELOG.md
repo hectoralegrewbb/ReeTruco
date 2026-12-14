@@ -1,5 +1,14 @@
 # ReeTruco · Una sola noche
 
+## 14 de diciembre de 2026 · Chamuyo y vínculos
+
+- Las sillas se distinguen por la luz y la voz. La ubicación queda disponible para lectores de pantalla. Las rivales siguen presentándose después de la elección.
+- Don Alfredo ofrece anotar un apodo opcional de hasta 12 caracteres. Lo leen el tanteador y las conversaciones. Las alusiones a la cuarta pared se pueden desactivar antes de elegir rival o en el menú de la mesa. Hay como máximo una por partido, al volver tras una ausencia de al menos 3,5 segundos, consultar dos veces la libreta en una mano o pedir la revancha.
+- El apodo, las preferencias de la charla y sus recuerdos viven en la escena de la mesa hasta volver al menú o recargar. La marca de tiempo de una ausencia se descarta al volver. No se consultan cuentas, no hay envíos de datos ni escrituras nuevas en la libreta o en el almacenamiento del navegador.
+- Chamuyar ofrece tres opciones en tu turno, con 30 frases iniciales, 60 respuestas base y siete continuaciones en cinco idiomas. Cerrar el cuadro conserva el uso. La charla de las hermanas espera durante cantos y pistas físicas. Se conservan los efectos del chamuyo sobre la IA y las reglas del truco.
+- Los recuerdos del mate, el contrato, las acusaciones y los faroles dependen de acciones verificables. Los comentarios sobre el ancho solo consideran las cartas jugadas. La brasa, el reflejo y la luz de la madera responden a la rival, los sellos y los vínculos. Con movimiento reducido se usan luces fijas.
+- Pasaron 119 pruebas y la compilación. Se probó con controles táctiles emulados de 320 a 1152 px, incluidos los cinco idiomas, la rotación y una partida controlada a 15 hasta el duelo por Alfredo. Queda la prueba en teléfono físico.
+
 ## 14 de diciembre de 2026 · Dos veces
 
 - La nena pide dos apretones. Si se vio la última frase, el protagonista pregunta por ella y la mano aparece limpia al despertar. Si se salta antes, pregunta dónde está.
