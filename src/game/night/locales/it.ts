@@ -1,6 +1,11 @@
 export default {
   language: 'Lingua',
   oneNight: 'Una sola notte',
+  start: 'Inizia',
+  length: 'A quanti punti giochiamo?',
+  pick: 'Scegli la rivale',
+  inviteR: '«Hai fegato o molli già alla prima mano?»',
+  inviteM: '«Se ti siedi con me… promettimi che resterai.»',
   choose: 'Scegli contro chi giocarti l’anima.',
   bold: 'Ti sfida',
   quiet: 'Ti studia',
@@ -71,7 +76,9 @@ export default {
     '«Calma, ragazzo. Sei nel limbo. Sono Alfredo, il mazziere. Hai tempo fino all’alba per riprenderti l’anima. L’orologio avanza con i punti.»',
   rules: 'Si arriva a {0}, senza Flor. Ogni cinque punti puoi alzarti a fine mano.',
   h1: 'Gioca una carta per presa. Con due prese vinci la mano. Se la prima è pari decide la prima presa vinta. Tre pareggi premiano chi ha iniziato.',
-  h2: 'Il tuo Envido · {0}. Due carte dello stesso seme valgono 20 più i loro valori. Le figure valgono zero. Chiama prima di giocare la prima carta.',
+  h2: 'Il tuo Envido · {0}.',
+  envidoRule:
+    'Due carte dello stesso seme valgono 20 più i loro valori. Le figure valgono zero. Chiama prima di giocare la prima carta.',
   h3: 'Le quattro bravas in ordine sono 1 di spade, 1 di bastoni, 7 di spade e 7 di denari. Poi 3, 2, altri assi, 12, 11, 10, altri 7, 6, 5 e 4.',
   h4: 'Truco, Retruco e Vale cuatro portano la mano a 2, 3 e 4 punti. Se rifiuti perdi la posta precedente. Envido è una scommessa a parte.',
   h5: 'Osserva ripete un gesto. Potrebbe mentire. Accusa se vedi una carta scivolare vicino al polso. Guadagni 10 di anima se indovini, ne perdi 10 se sbagli.',

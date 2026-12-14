@@ -37,7 +37,6 @@ const human = 0,
   rival = 1;
 type Panel =
   | 'play'
-  | 'intro'
   | 'book'
   | 'help'
   | 'room'
@@ -60,7 +59,7 @@ export class TableScene extends Phaser.Scene {
   private replay!: Replay;
   private book = new Book();
   private messages: string[] = [];
-  private panel: Panel = 'intro';
+  private panel: Panel = 'play';
   private fadedPanel?: Panel;
   private previous: Panel = 'play';
   private aiThinking = false;
@@ -89,7 +88,7 @@ export class TableScene extends Phaser.Scene {
   init(data: { rules?: MatchRules; rival?: Sister }): void {
     const rules = data.rules?.targetScore === 15 ? data.rules : normalRules;
     this.night = new Night(data.rival === 'M' ? 'M' : 'R', rules.targetScore);
-    this.panel = 'intro';
+    this.panel = 'play';
     this.pan = 0;
     this.clock = '00:00';
     this.newMatch(rules);
@@ -156,7 +155,7 @@ export class TableScene extends Phaser.Scene {
         cmd.onTap();
       }
     };
-    this.render();
+    this.beginHand();
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => this.clearPose());
   }
 
@@ -192,31 +191,29 @@ export class TableScene extends Phaser.Scene {
   private drawStage() {
     const panel = this.panel;
     const id =
-      panel === 'intro'
-        ? 'AB3'
-        : panel === 'help'
-          ? 'AC1'
-          : panel === 'offer'
-            ? 'DD4'
-            : panel === 'result'
-              ? this.endingPose
-              : panel === 'choice'
-                ? this.who === 'R'
-                  ? 'RE6'
-                  : 'MD2'
-                : panel === 'end'
-                  ? this.match.winner === 1
-                    ? this.who === 'R'
-                      ? 'RE3'
-                      : this.who === 'D'
-                        ? 'DD5'
-                        : 'MD1'
-                    : this.who === 'R'
-                      ? 'RE6'
-                      : this.who === 'D'
-                        ? 'DD6'
-                        : 'MD2'
-                  : this.lastPose || idlePose(this.who, this.rivalCards);
+      panel === 'help'
+        ? 'AC1'
+        : panel === 'offer'
+          ? 'DD4'
+          : panel === 'result'
+            ? this.endingPose
+            : panel === 'choice'
+              ? this.who === 'R'
+                ? 'RE6'
+                : 'MD2'
+              : panel === 'end'
+                ? this.match.winner === 1
+                  ? this.who === 'R'
+                    ? 'RE3'
+                    : this.who === 'D'
+                      ? 'DD5'
+                      : 'MD1'
+                  : this.who === 'R'
+                    ? 'RE6'
+                    : this.who === 'D'
+                      ? 'DD6'
+                      : 'MD2'
+                : this.lastPose || idlePose(this.who, this.rivalCards);
     this.stage.show(id, panel === 'room', this.seen && id === this.tell.pose);
     this.layer.dataset.rival = this.who;
     this.layer.dataset.fury = this.rage && panel === 'play' ? this.who : '';
@@ -563,19 +560,12 @@ export class TableScene extends Phaser.Scene {
       header += tableProps() + scoreSheet(this.match.score, this.name, n.goal, this.match.handCount);
     let area = '';
     switch (this.panel) {
-      case 'intro':
-        area = box(
-          'Don Alfredo',
-          t('intro') + '<p>' + t('rules', n.goal) + '</p>',
-          cmd(t('how'), () => this.popup('help')) + cmd(t('deal'), () => this.beginHand(), 'gold'),
-        );
-        break;
       case 'help':
         area = box(
           'Don Alfredo',
           [
             t('h1'),
-            t('h2', calculateEnvido(initialCards(this.match.hand.getView(), 0))),
+            t('h2', calculateEnvido(initialCards(this.match.hand.getView(), 0))) + ' ' + t('envidoRule'),
             t('h3'),
             t('h4'),
             t('h5'),

@@ -1,5 +1,12 @@
 # ReeTruco · Una sola noche
 
+## 14 de diciembre de 2026 · Orden del duelo
+
+- La portada en la calle ofrece idioma y puntaje. Fácil juega a 15 y Normal a 30. Se conserva la elección durante la intro y la bienvenida.
+- Al despertar o saltar la escena aparece Don Alfredo. Explica la partida y permite consultar las reglas antes de elegir rival. La ayuda durante el duelo sigue mostrando los tantos de la mano.
+- Malena y Melina se presentan en la pulpería sin selección previa. Cada una tiene su invitación en los cinco idiomas. Al confirmar se abre la mesa y se reparte una sola vez. La elección queda en memoria y se limpia al volver al título.
+- Verificado en Chromium táctil emulado de 320 a 1152 px de ancho, en vertical y horizontal, con ambas rivales, ambos puntajes, ayuda, salto, regreso al título y movimiento reducido. Pendiente la prueba en teléfono físico.
+
 ## 14 de diciembre de 2026 · El despertar
 
 - El progreso de Phaser se refleja en un mazo de 40 cartas y siete luces de alma. El contador es visual y no toca el alma de la partida. La carga permite reintentar si falla un recurso.

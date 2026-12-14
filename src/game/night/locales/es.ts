@@ -1,6 +1,11 @@
 export default {
   language: 'Idioma',
   oneNight: 'Una sola noche',
+  start: 'Comenzar',
+  length: '¿A cuántos puntos jugamos?',
+  pick: 'Elegir rival',
+  inviteR: '«¿Te animás o vas a arrugar en la primera?»',
+  inviteM: '«Si te sentás conmigo… prometeme que no te vas.»',
   choose: 'Elegí con quién te jugás el alma.',
   bold: 'Te desafía',
   quiet: 'Te estudia',
@@ -71,7 +76,9 @@ export default {
     '«Pará, pibe. Estás en el limbo. Soy Alfredo, el que reparte. Tenés hasta el alba para ganarte el alma. El reloj avanza con los puntos.»',
   rules: 'A {0}, sin flor. Cada cinco puntos podés levantarte al cerrar la mano.',
   h1: 'Jugá una carta por baza. Ganá dos y la mano es tuya. Si la primera es parda, manda la próxima que se defina. Con tres pardas gana el que salió de mano.',
-  h2: 'Tu envido · {0}. Dos del mismo palo suman 20 más sus tantos. Las figuras valen cero. Cantalo antes de tirar tu primera carta.',
+  h2: 'Tu envido · {0}.',
+  envidoRule:
+    'Dos del mismo palo suman 20 más sus tantos. Las figuras valen cero. Cantalo antes de tirar tu primera carta.',
   h3: 'Las cuatro bravas son el ancho de espada, el de basto, el siete de espada y el de oro. Siguen 3, 2, anchos falsos, 12, 11, 10, otros 7, 6, 5 y 4.',
   h4: 'Truco, retruco y vale cuatro suben el valor de la mano a 2, 3 y 4. Si no querés, perdés el valor anterior. El envido se apuesta aparte.',
   h5: 'Mirar fijo repite un gesto. Puede mentir. Para acusar, buscá un naipe que se desliza junto a la muñeca. Si acertás recuperás 10 de alma, si errás perdés 10.',

@@ -1,6 +1,11 @@
 export default {
   language: 'Language',
   oneNight: 'One night only',
+  start: 'Start',
+  length: 'How many points are we playing to?',
+  pick: 'Choose an opponent',
+  inviteR: '“Got the nerve, or will you fold on the first hand?”',
+  inviteM: '“If you sit with me… promise you’ll stay.”',
   choose: 'Choose who you’ll risk your soul against.',
   bold: 'Dares you',
   quiet: 'Reads you',
@@ -71,7 +76,9 @@ export default {
     '“Easy, kid. You’re in limbo. I’m Alfredo, the dealer. You’ve got until dawn to win your soul back. The clock moves when someone scores.”',
   rules: 'First to {0}, no Flor. Every five points you can explore after the hand.',
   h1: 'Play one card per trick. Win two to take the hand. If the first is tied, the next decisive trick wins. Three ties go to the opening player.',
-  h2: 'Your Envido · {0}. Two cards of one suit score 20 plus their values. Face cards count as zero. Call before playing your first card.',
+  h2: 'Your Envido · {0}.',
+  envidoRule:
+    'Two cards of one suit score 20 plus their values. Face cards count as zero. Call before playing your first card.',
   h3: 'Highest first. The four bravas are 1 of swords, 1 of clubs, 7 of swords and 7 of coins. Then 3, 2, other aces, 12, 11, 10, other 7s, 6, 5, 4.',
   h4: 'Truco, Retruco and Vale cuatro raise the hand to 2, 3 and 4 points. Declining loses the previous stake. Envido is a separate bet.',
   h5: 'Focus repeats a gesture. It can be a bluff. Accuse when a card slips near the wrist. Get it right for 10 soul or lose 10 if wrong.',

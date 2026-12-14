@@ -320,6 +320,144 @@
   }
 }
 
+/* Portada, bienvenida de Alfredo y elección en la pulpería. */
+.night .titleScreen {
+  background:
+    linear-gradient(180deg, #08030bea 0%, #12060b66 24%, transparent 47%, #11060b9c 61%, #080309f5 100%),
+    radial-gradient(ellipse, #10040600 30%, #08030990 100%);
+}
+.titleScreen .brand {
+  top: 17%;
+  filter: drop-shadow(0 4px 14px #070104);
+}
+.titleScreen .brand h1 {
+  font-size: min(16cqh, 19cqw);
+}
+.titleScreen .brand small {
+  font-size: 1.02em;
+}
+.titleScreen footer {
+  inset: 57% 0 4%;
+  gap: clamp(0.6em, 2cqh, 1.3em);
+}
+.titleScreen #length {
+  font-size: 1.28em;
+  font-style: italic;
+  text-shadow:
+    0 1px 3px #000,
+    0 0 8px #000;
+}
+.night .titleScreen footer .row,
+.night .titleScreen #play {
+  width: min(84cqw, 24rem);
+}
+.night .titleScreen footer .row button {
+  min-width: 0;
+  flex: 1;
+  min-height: clamp(2.6rem, 6cqh, 3.6rem);
+  font-size: 1.12em;
+}
+.titleScreen .brand:after {
+  content: '';
+  display: block;
+  margin: 0.65em auto 0;
+  width: min(65cqw, 27em);
+  height: 0.54em;
+  background:
+    linear-gradient(90deg, transparent, #ffd18a, transparent) center/100% 1px no-repeat,
+    linear-gradient(45deg, #bd7736, #ffebbc) center/.54em 0.54em no-repeat;
+  clip-path: polygon(0 40%, 48% 40%, 50% 0, 52% 40%, 100% 40%, 100% 60%, 52% 60%, 50% 100%, 48% 60%, 0 60%);
+}
+.night .dealer:not(.long) {
+  top: auto;
+  bottom: 5%;
+  max-height: 45%;
+  width: min(93%, 39rem);
+}
+.night .dealer .copy {
+  line-height: 1.36;
+}
+.night .dealer .row {
+  flex-shrink: 0;
+}
+.night .dealer .row button {
+  min-height: clamp(2.35rem, 6cqh, 3.3rem);
+}
+.night .rivals .brand {
+  top: 4%;
+  padding: 0 4%;
+}
+.rivals h2 {
+  font-size: min(4.55cqh, 6.1cqw);
+  line-height: 1.15;
+  text-wrap: balance;
+  margin-top: 0.18em;
+  color: #ffedcd;
+}
+.night .rivals .duo {
+  bottom: 28%;
+}
+.night .rivals footer {
+  inset: 73% 0 2%;
+  gap: 1.2cqh;
+}
+.rivals footer p {
+  font-size: 1.1em;
+  max-width: 92cqw;
+  font-style: italic;
+  line-height: 1.25;
+  min-height: 2.5em;
+  display: grid;
+  place-content: center;
+  text-wrap: balance;
+}
+.night .rivals #play:disabled {
+  background: #18090e;
+  color: #dabe91;
+  border-color: #a67c4f;
+  box-shadow: none;
+}
+.night :is(.dealer, .rivals) h2:focus {
+  outline: none;
+}
+.night :is(.dealer, .rivals) {
+  animation: arrive 0.24s ease-out;
+}
+@keyframes arrive {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+@container (max-height:530px) and (min-aspect-ratio:17/20) {
+  .titleScreen .brand {
+    top: 10%;
+  }
+  .night .titleScreen footer {
+    inset: 53% 0 2%;
+  }
+  .night .titleScreen footer .row button,
+  .night .titleScreen #play {
+    min-height: clamp(2.1rem, 10.5cqh, 2.8rem);
+  }
+  .night .dealer:not(.long) {
+    bottom: 2%;
+    max-height: 49%;
+  }
+  .night .dealer .row button {
+    min-height: 2rem;
+  }
+  .night .rivals .brand {
+    top: 1.3%;
+  }
+  .night .rivals footer {
+    inset: 73% 0 1%;
+    gap: 1cqh;
+  }
+}
+
 /* Prólogo. El corte entre poses siempre ocurre con los párpados cerrados. */
 .awakening {
   position: absolute;
