@@ -1,3 +1,4 @@
+import { t } from './i18n';
 /** Piezas del HUD. Sólo arman HTML a partir de datos; no conocen la partida. */
 import { escapeText } from './cards';
 
@@ -25,8 +26,8 @@ export interface TopBarData {
 
 export function topBar({ soul, attempts, clock, seals, buttons }: TopBarData): string {
   return `<header>
-    <div class="soul">${heart}<div><b>ALMA ${soul}</b><span class="bar"><i style="width:${soul}%"></i></span><small>${attempts} vidas</small></div></div>
-    <div class="nightTitle"><b>NOCHE I</b><small>${clock} · Sello ${seals}/7</small></div>
+    <div class="soul">${heart}<div><b>${t('soul')} ${soul}</b><span class="bar"><i style="width:${soul}%"></i></span><small>${t('lives', attempts)}</small></div></div>
+    <div class="nightTitle"><b>${t('night')}</b><small>${clock} · ${t('seal')} ${seals}/7</small></div>
     <div class="corner">${buttons}</div>
   </header>`;
 }
@@ -49,8 +50,8 @@ export function scoreSheet(
 ): string {
   const column = (name: string, points: number) =>
     `<div><em>${escapeText(name)}</em>${tally(points)}<b>${points}</b></div>`;
-  return `<section class="sheet" aria-label="Vos ${score[0]}, ${escapeText(rivalName)} ${score[1]}. A ${goal}">
-    ${column('VOS', score[0])}${column(rivalName.toUpperCase(), score[1])}<small>A ${goal} · Mano ${handCount}</small></section>`;
+  return `<section class="sheet" aria-label="${t('you')} ${score[0]}, ${escapeText(rivalName)} ${score[1]}. ${t('goal', goal)}">
+    ${column(t('you').toUpperCase(), score[0])}${column(rivalName.toUpperCase(), score[1])}<small>${t('goal', goal)} · ${t('hand')} ${handCount}</small></section>`;
 }
 
 export function tableProps(): string {

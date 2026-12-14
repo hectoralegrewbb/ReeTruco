@@ -1,3 +1,4 @@
+import { t } from '../i18n';
 /** Baraja infantil de Malena: colores planos y figuras simpáticas. */
 import type { Card, Suit } from '../../../engine';
 import { pip, pips } from './layout';
@@ -40,7 +41,7 @@ function art({ value, suit }: Card): string {
   return `<g fill="none" stroke="${color}" stroke-width="1.8"><path d="${corner}"/><path d="${corner}" transform="matrix(-1 0 0 1 100 0)"/><path d="${corner}" transform="matrix(1 0 0 -1 0 155)"/><path d="${corner}" transform="rotate(180 50 77.5)"/></g>
     ${body}
     <text x="9" y="31" style="font:700 27px Georgia,serif" fill="#241108" stroke="#fbeecb" stroke-width="4" paint-order="stroke">${value}</text>
-    <text x="50" y="148" text-anchor="middle" style="font:700 10px Georgia,serif;letter-spacing:.12em" fill="${color}" stroke="none">${suit.toUpperCase()}</text>`;
+    <text x="50" y="148" text-anchor="middle" style="font:700 10px Georgia,serif;letter-spacing:.12em" fill="${color}" stroke="none">${t(suit).toUpperCase()}</text>`;
 }
 
 export const malenaDeck: Deck = { ink, art };

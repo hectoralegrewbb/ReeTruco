@@ -1,37 +1,67 @@
+import { t } from './i18n';
 import { calculateEnvido, trucoRank, type Card, type PlayerId } from '../../engine';
 
-export const names = { R: 'Malena', M: 'Melina', D: 'El Diablo', A: 'Don Alfredo' } as const;
+export const names = {
+  R: 'Malena',
+  M: 'Melina',
+  get D() {
+    return t('devil');
+  },
+  A: 'Don Alfredo',
+} as const;
 export type Rival = Exclude<keyof typeof names, 'A'>;
 export type Sister = Exclude<Rival, 'D'>;
 export const opening = {
-  R: 'Dale, cantame algo. A ver si te tiembla la voz.',
-  M: '¿Podés quedarte un ratito más? Aunque ganes.',
-  D: 'Por Alfredo, entonces. Esta vez, mirá mis manos.',
+  get R() {
+    return t('openR');
+  },
+  get M() {
+    return t('openM');
+  },
+  get D() {
+    return t('openD');
+  },
 };
 export const relics = [
   {
-    title: 'Reloj',
+    get title() {
+      return t('clock');
+    },
     x: 22,
     y: 24,
-    text: 'El reloj está parado. Alfredo le da cuerda. «Cuando repartió de abajo, dejé de contar las horas.»',
+    get text() {
+      return t('clockText');
+    },
   },
   {
-    title: 'Diario',
+    get title() {
+      return t('journal');
+    },
     x: 9,
     y: 53,
-    text: 'En el margen, una anotación de Malena. «Si mira mi guiño, no va a ver la carta que se desliza.»',
+    get text() {
+      return t('journalText');
+    },
   },
   {
-    title: 'Hilo rojo',
+    get title() {
+      return t('thread');
+    },
     x: 77,
     y: 36,
-    text: 'Melina cosió dos nombres en el mismo hilo. Su reflejo sigue tirando de él cuando vos ya lo soltaste.',
+    get text() {
+      return t('threadText');
+    },
   },
   {
-    title: 'Contrato',
+    get title() {
+      return t('contract');
+    },
     x: 57,
     y: 59,
-    text: 'Bajo la cera se lee una cláusula. Quien gane su libertad puede pedir otra partida por el crupier.',
+    get text() {
+      return t('contractText');
+    },
   },
 ] as const;
 
@@ -66,24 +96,20 @@ export function readTell(
   const truth =
     seal < 4 || roll >= (who === 'M' ? 0.4 : 0.28) + (deficit >= 5 ? 0.15 : deficit < 0 ? -0.1 : 0);
   const high = truth ? good : !good;
-  const [pose, remark] =
-    who === 'R'
-      ? high
-        ? ['RC1', '¿Te animás? Tengo una de las cuatro bravas.']
-        : ['RC2', 'Ni una brava me tocó, che.']
-      : who === 'M'
-        ? high
-          ? ['MB8', 'Me salió una brava… ¿igual te quedás?']
-          : ['MB7', '¿Me creés si te digo que no tengo bravas?']
-        : high
-          ? ['DB7', 'Una de las cuatro. Siempre cumplo.']
-          : ['DA5', 'Ni un ancho bueno ni un siete bravo.'];
+  const pose = high ? { R: 'RC1', M: 'MB8', D: 'DB7' }[who] : { R: 'RC2', M: 'MB7', D: 'DA5' }[who];
   return {
     pose,
-    remark,
+    remark: tellLine(who, pose, 0),
     honest: truth,
-    evidence: (good ? 'Tenía una brava' : 'Sin bravas') + ' · ' + points + ' de envido',
+    evidence: t(good ? 'high' : 'low') + ' · ' + t('points', points),
   };
+}
+
+// Alternar la frase por mano evita convertir la variante en una señal del farol.
+export function tellLine(who: Rival, pose: string, hand: number) {
+  const high = ['RC1', 'MB8', 'DB7'].includes(pose);
+  if (high) return hand % 2 ? t(`dare${who}`) : t(`brave${who}`);
+  return hand % 2 ? t(`dry${who}`) : t(`weak${who}`);
 }
 
 export class Night {
@@ -138,37 +164,12 @@ export class Night {
     const m = this.sister === 'M';
     if (!stay)
       return this.attempts === 3
-        ? [
-            'El primer colectivo',
-            m
-              ? 'Melina suelta el hilo. Sentís el frío de la mañana y el peso de tu alma entera.'
-              : 'Malena te guarda el último cuatro de copa en el bolsillo. Afuera respiran los vivos.',
-          ]
-        : [
-            'Algo queda en la mesa',
-            names[this.sister] +
-              ' guarda un pedacito de tu alma. Vas a escuchar su voz cada vez que alguien mezcle.',
-          ];
-    if (this.attempts === 3)
-      return [
-        'No pertenecés acá',
-        m
-          ? 'Melina te abre la puerta con los ojos llenos de lágrimas. «Esta vez te dejo ir.»'
-          : '«Rajá, que acá no te merecemos.» Malena te empuja hacia la primera luz.',
-      ];
+        ? [t('bus'), t(m ? 'busM' : 'busR')]
+        : [t('part'), t('partText', names[this.sister])];
+    if (this.attempts === 3) return [t('notHere'), t(m ? 'letM' : 'letR')];
     if (this.caught >= 1 && this.clues.has(m ? 2 : 1) && this.soul >= 60)
-      return [
-        'Una silla a tu lado',
-        m
-          ? 'Melina corta el hilo rojo. Por primera vez te sentás porque querés.'
-          : 'Malena guarda el contrato. Ahora juegan por quién ceba el mate.',
-      ];
-    return [
-      'La letra chica',
-      m
-        ? 'El hilo se cierra en tu muñeca. Melina ya eligió por vos.'
-        : 'Malena te alcanza el mazo. «Te toca repartir. Para siempre.»',
-    ];
+      return [t('seat'), t(m ? 'seatM' : 'seatR')];
+    return [t('print'), t(m ? 'boundM' : 'boundR')];
   }
 }
 

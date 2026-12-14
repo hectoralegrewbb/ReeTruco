@@ -1,3 +1,4 @@
+import { t, exclaim } from './i18n';
 /** Efectos de interfaz: cartel de canto, sacudón y fundido entre pantallas. */
 import type { HandAction } from '../../engine';
 import { lowMotion } from './stage';
@@ -13,9 +14,9 @@ export function callLabel(action: HandAction, trucoLevel: number): string {
   if (action.type === 'playCard') return '';
   if (action.type === 'envido') return envidoNames[action.call];
   if (action.type === 'truco') return trucoNames[trucoLevel] ?? 'Truco';
-  if (action.type === 'quiero') return 'Quiero';
-  if (action.type === 'mazo') return 'Al mazo';
-  return 'No quiero';
+  if (action.type === 'quiero') return t('accept');
+  if (action.type === 'mazo') return t('fold');
+  return t('reject');
 }
 
 /** El cartel cuelga fuera del HUD para sobrevivir a los re-render. */
@@ -23,7 +24,7 @@ export function stamp(layer: HTMLElement, text: string, fromRival: boolean) {
   layer.querySelectorAll('.stamp').forEach((old) => old.remove());
   const node = document.createElement('div');
   node.className = 'stamp ' + (fromRival ? 'them' : 'us');
-  node.textContent = '¡' + text + '!';
+  node.textContent = exclaim(text);
   layer.append(node);
   node.addEventListener('animationend', () => node.remove());
   node.addEventListener('animationcancel', () => node.remove());
