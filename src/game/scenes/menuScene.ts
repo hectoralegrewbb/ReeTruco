@@ -77,9 +77,14 @@ export class MenuScene extends Phaser.Scene {
       if (this.opening) return;
       this.opening = true;
       this.actors.forEach((a) => a.setVisible(false));
-      const cleanup = prologue(this.layer, lowMotion(), () => {
-        this.scene.start('table', { rules: this.easy ? easyRules : normalRules, rival: this.rival });
-      });
+      const cleanup = prologue(
+        this.layer,
+        lowMotion(),
+        () => {
+          this.scene.start('table', { rules: this.easy ? easyRules : normalRules, rival: this.rival });
+        },
+        (key) => this.textures.get(key).getSourceImage(),
+      );
       this.events.once(Phaser.Scenes.Events.SHUTDOWN, cleanup);
     };
     this.render();

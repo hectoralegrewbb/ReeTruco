@@ -35,7 +35,12 @@ export function openingFrame(ms: number, reduced: boolean) {
   return { scene, line, closed: reduced ? 0 : closed, done: ms >= duration } as const;
 }
 
-export function prologue(layer: HTMLElement, reduced: boolean, finish: () => void) {
+export function prologue(
+  layer: HTMLElement,
+  reduced: boolean,
+  finish: () => void,
+  source: (key: string) => unknown,
+) {
   layer.innerHTML = `<section class="awakening ${reduced ? 'still' : ''}" data-beat="street">
     <div class="street"></div><div class="rain"></div><div class="coat"></div><div class="palm"></div>
     <div class="tavern"></div><div class="wakingHands"></div><div class="vignette"></div>
@@ -43,6 +48,15 @@ export function prologue(layer: HTMLElement, reduced: boolean, finish: () => voi
     <div class="caption" aria-live="polite"><small></small><span></span></div>
     <button class="skip">${t('skip')} <span aria-hidden="true">»</span></button></section>`;
   const el = layer.querySelector<HTMLElement>('.awakening')!;
+  // Phaser ya decodificó estas imágenes. Clonar la URL blob revocada fallaría sin caché.
+  const art = { street: 'calle', palm: 'pulso', tavern: 'mesa', wakingHands: 'manos' };
+  for (const [slot, key] of Object.entries(art)) {
+    const img = source(key);
+    if (img instanceof HTMLImageElement) {
+      img.alt = '';
+      el.querySelector('.' + slot)!.append(img);
+    }
+  }
   const skip = el.querySelector('button')!;
   const label = el.querySelector('small')!;
   const caption = el.querySelector<HTMLElement>('.caption span')!;
@@ -93,5 +107,9 @@ export function prologue(layer: HTMLElement, reduced: boolean, finish: () => voi
   document.addEventListener('visibilitychange', visibility);
   skip.focus({ preventScroll: true });
   tick(previous);
-  return stop;
+  return () => {
+    stop();
+    // La textura sigue viva al volver al menú. Soltamos su nodo al cerrar la escena.
+    el.querySelectorAll('img').forEach((img) => img.remove());
+  };
 }
