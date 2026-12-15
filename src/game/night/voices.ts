@@ -94,9 +94,46 @@ const warning: Recording = {
   ],
 };
 
+const raise: Recording = {
+  file: 'melina-retruco',
+  title: '¿Truco?',
+  beats: [
+    [0, '¿Truco?', 'MC9', 1],
+    [1, 'Ay, pará…', 'MC8', 0.6],
+    [2.44, 'Dejame pensar un poquito.', 'MD3', 0.3],
+    [4.8, '¿Sabés que cuando mentís te tocás la oreja?', 'MC5', 0.8],
+    [7.98, '', 'MA7', 1.6],
+    [8.7, 'No, mentira.', 'MD1', 1.1],
+    [10.12, 'Quería ver si te la tocabas.', 'MC5', 0.5],
+    [12, 'Retruco.', 'MC6', 0],
+  ],
+};
+
+const caught: Recording = {
+  file: 'melina-trampa',
+  title: '¿Yo? ¿Trampa?',
+  beats: [
+    [0, '¿Yo?', 'MC4', 1.2],
+    [0.83, '¿Trampa?', 'MC9', 1.6],
+    [1.76, 'Ay, por favor…', 'MC8', 1],
+    [2.97, '', 'MA7', 1.35],
+    [3.83, '¿Esta carta decís?', 'ME5', 0.75],
+    [5.72, '', 'MD2', 0.15],
+    [6.48, 'La puta madre…', 'ME1', 0],
+    [7.78, 'Pensé que no me habías visto.', 'MA6', 0],
+    [9.46, '', 'MD1', 1.2],
+    [10.31, '¿Podemos hacer de cuenta que no pasó nada?', 'MC7', 0.65],
+    [12.91, '¿Sí?', 'MC9', 1.4],
+  ],
+};
+
+export function accusation(who: Rival, proof: boolean): Clip | undefined {
+  if (who === 'M' && proof) return { take: caught, from: 7.8, to: 9.39 };
+}
+
 export const recordings: Record<Sister, readonly Recording[]> = {
   R: [wink, ace, rematch],
-  M: [warning, patience, sister],
+  M: [warning, patience, sister, raise, caught],
 };
 
 export function greeting(who: Sister): Clip {
@@ -127,8 +164,8 @@ export function reaction(
   hand: number,
 ): Clip | undefined {
   if (who === 'D') return;
-  if (who === 'R' && events.some((e) => e.type === 'trucoCalled' && e.player === 1 && e.level === 3))
-    return { take: wink, from: 14.29 };
+  if (events.some((e) => e.type === 'trucoCalled' && e.player === 1 && e.level === 3))
+    return who === 'R' ? { take: wink, from: 14.29 } : { take: raise, from: 12.04 };
   const points = events.find((e) => e.type === 'envidoResolved');
   if (who === 'M' && points?.accepted && points.winner === 1 && points.envidoPoints?.[1] === 33)
     return { take: sister, from: 10.15, to: 11.68 };

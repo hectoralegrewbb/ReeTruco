@@ -37,6 +37,7 @@ import { captureCards, captureHud, dealCards } from '../night/cardMotion';
 import { flight, landing } from '../night/choreography';
 import { VoicePlayer } from '../night/voicePlayer';
 import {
+  accusation,
   banter,
   greeting,
   reaction as voiceReaction,
@@ -66,6 +67,7 @@ type Panel =
   | 'voices'
   | 'menu'
   | 'wager';
+const pausePanels: readonly Panel[] = ['menu', 'book', 'help', 'quit', 'voices'];
 type Button = { label: string; onTap: () => void; disabled?: boolean; envido?: boolean };
 
 export class TableScene extends Phaser.Scene {
@@ -215,7 +217,7 @@ export class TableScene extends Phaser.Scene {
     const visibility = () => {
       if (document.hidden) {
         this.stopVoice();
-        away = this.talk.wall && this.panel === 'play' && this.who !== 'D' ? Date.now() : undefined;
+        away = this.panel === 'play' && this.who !== 'D' ? Date.now() : undefined;
         return;
       }
       if (away !== undefined && Date.now() - away >= 3500 && !this.done) {
@@ -225,8 +227,10 @@ export class TableScene extends Phaser.Scene {
       away = undefined;
     };
     const dismiss = (event: KeyboardEvent) => {
-      if (this.panel === 'voices' && event.key === 'Escape') this.open('menu');
-      if (this.panel === 'chat' && event.key === 'Escape') this.open('play');
+      if (event.key !== 'Escape' || event.repeat) return;
+      if (this.panel === 'voices') this.open('menu');
+      else if (this.panel === 'chat') this.open('play');
+      else if (pausePanels.includes(this.panel)) this.open(this.previous);
     };
     document.addEventListener('visibilitychange', visibility);
     document.addEventListener('keydown', dismiss);
@@ -637,8 +641,9 @@ export class TableScene extends Phaser.Scene {
       this.claim = undefined;
     }
     if (panel === 'book' && this.panel === 'play' && !this.done && this.who !== 'D') this.talk.notebook();
-    this.previous = this.panel;
-    this.open(panel);
+    // La libreta y los submenús comparten el origen de la pausa.
+    if (!pausePanels.includes(this.panel)) this.previous = this.panel;
+    this.open(this.panel === panel ? this.previous : panel);
   }
   private exhaust() {
     this.clearPose();
@@ -906,13 +911,6 @@ export class TableScene extends Phaser.Scene {
             (this.voices && sound() && this.who !== 'D'
               ? cmd('Voz de ' + this.name, () => this.open('voices'))
               : '') +
-            (this.who === 'D'
-              ? ''
-              : cmd(this.talk.wall ? chatText().off : chatText().on, () => {
-                  this.talk.toggleWall();
-                  this.aside = '';
-                  this.render();
-                })) +
             cmd(t('exit'), () => this.open('quit')) +
             cmd(t('back'), back, 'gold'),
         );
@@ -1320,6 +1318,7 @@ export class TableScene extends Phaser.Scene {
             );
             if (n.soul === 0) this.exhaust();
             this.render();
+            this.speak(accusation(this.who, proof));
             this.scheduleAi();
           },
           'half',
