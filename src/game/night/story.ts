@@ -22,13 +22,20 @@ export function dialogue(heard: boolean) {
           { id: 'aloneHere', speaker: stranger, text: t('aloneHere'), action: t('where') },
         ]
       : [{ id: 'where', speaker: t('you'), text: t('where'), action: t('continueLine') }]),
-    { id: 'inn', speaker: stranger, text: t('inn'), action: t('askWho') },
+    { id: 'inn', speaker: stranger, text: t('inn'), action: t('continueLine') },
+    { id: 'rain', speaker: '', text: t('rain'), action: t('rainAsk') },
+    { id: 'rainReply', speaker: stranger, text: t('rainReply'), action: t('askWho') },
     { id: 'hello', speaker: stranger, text: t('hello') + (heard ? ' ' + t('look') : ''), action: t('down') },
-    { id: 'limbo', speaker: names.A, text: t('limbo'), action: t(heard ? 'goBack' : 'refuse') },
+    { id: 'limbo', speaker: names.A, text: t('limbo'), action: t('pulseCheck') },
+    { id: 'pulseGone', speaker: '', text: t('pulseGone'), action: t('waitPulse') },
+    { id: 'died', speaker: names.A, text: t('died'), action: t('watchAsk') },
+    { id: 'watchReply', speaker: names.A, text: t('watchReply'), action: t('continueLine') },
+    { id: 'watchSilence', speaker: '', text: t('watchSilence'), action: t(heard ? 'goBack' : 'refuse') },
     { id: 'leftCall', speaker: stranger, text: t('leftCall'), action: t('continueLine') },
     { id: 'rightCall', speaker: stranger, text: t('rightCall'), action: t('why') },
     { id: 'terms', speaker: names.A, text: t('terms'), action: t('noSoul') },
-    { id: 'stakes', speaker: names.A, text: t('stakes'), action: t('agree') },
+    { id: 'lives', speaker: names.A, text: t('stakes'), action: t('continueLine') },
+    { id: 'stakes', speaker: names.A, text: t('walkHint'), action: t('agree') },
   ];
 }
 
@@ -48,8 +55,8 @@ export const relics = [
     get title() {
       return t('clock');
     },
-    x: 22,
-    y: 24,
+    x: 29,
+    y: 20,
     get text() {
       return t('clockText');
     },
@@ -58,8 +65,8 @@ export const relics = [
     get title() {
       return t('journal');
     },
-    x: 9,
-    y: 53,
+    x: 12,
+    y: 70,
     get text() {
       return t('journalText');
     },
@@ -68,8 +75,8 @@ export const relics = [
     get title() {
       return t('thread');
     },
-    x: 77,
-    y: 36,
+    x: 76,
+    y: 32,
     get text() {
       return t('threadText');
     },
@@ -78,8 +85,8 @@ export const relics = [
     get title() {
       return t('contract');
     },
-    x: 57,
-    y: 59,
+    x: 65,
+    y: 54,
     get text() {
       return t('contractText');
     },
@@ -222,16 +229,24 @@ export class Night {
     this.usedBet = this.bet = this.peek = false;
   }
 
+  outcome(stay: boolean) {
+    if (!stay) return this.attempts === 3 ? 'bus' : 'part';
+    if (this.attempts === 3) return 'notHere';
+    const clue = this.sister === 'M' ? 2 : 1;
+    return this.caught >= 1 && this.clues.has(clue) && this.soul >= 60 ? 'seat' : 'print';
+  }
+
   ending(stay: boolean): [string, string] {
+    const route = this.outcome(stay);
     const m = this.sister === 'M';
-    if (!stay)
-      return this.attempts === 3
-        ? [t('bus'), t(m ? 'busM' : 'busR')]
-        : [t('part'), t('partText', names[this.sister])];
-    if (this.attempts === 3) return [t('notHere'), t(m ? 'letM' : 'letR')];
-    if (this.caught >= 1 && this.clues.has(m ? 2 : 1) && this.soul >= 60)
-      return [t('seat'), t(m ? 'seatM' : 'seatR')];
-    return [t('print'), t(m ? 'boundM' : 'boundR')];
+    const text = {
+      bus: () => t(m ? 'busM' : 'busR'),
+      part: () => t('partText', names[this.sister]),
+      notHere: () => t(m ? 'letM' : 'letR'),
+      seat: () => t(m ? 'seatM' : 'seatR'),
+      print: () => t(m ? 'boundM' : 'boundR'),
+    };
+    return [t(route), text[route]()];
   }
 }
 

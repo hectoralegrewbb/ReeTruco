@@ -47,9 +47,6 @@ export function actorPlacement(pose: string, { edge, actorSize }: StageLayout): 
 }
 
 const contacts: Record<string, number> = {
-  AB3: 0.87,
-  AB5: 0.874,
-  AB6: 0.885,
   RB3: 0.879,
   RB4: 0.907,
   RB5: 0.866,

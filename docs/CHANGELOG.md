@@ -1,5 +1,13 @@
 # ReeTruco · Una sola noche
 
+## 15 de diciembre de 2026 · La pulpería y las despedidas
+
+- Se redibujaron las manos del protagonista y las 39 poses de Don Alfredo. Se ajustó el agarre para una, dos y tres cartas. La sala muestra los cuatro objetos y la escena del amanecer tiene un encuadre propio en vertical.
+- Se puede recorrer la pulpería desde el menú durante el juego y después de cada mano no definitiva. Se puede arrastrar, deslizar o usar las flechas. Al volver se conservan las cartas, los tantos y el turno. El pacto y el punto de recuperación siguen ligados a los descansos de cinco puntos.
+- Se amplió el encuentro con Alfredo y se agregaron despedidas de tres a cinco escenas con avance manual. Los gestos, los fundidos y las pausas respetan el ajuste de movimiento reducido. Se mantienen los cinco idiomas, las condiciones de cada final y las voces existentes.
+- La posición, el objeto seleccionado, la respuesta al reloj y el paso de la despedida se usan en la mesa en memoria. Se reinician al iniciar otra noche y se pierden al cerrar la pestaña. La libreta conserva las últimas 80 notas locales y se vacía desde su menú. Sin nuevos datos persistentes ni servicios externos.
+- Pasaron 184 pruebas y la compilación. Se probaron las nueve variantes con estados controlados y el recorrido desde el inicio en la compilación de producción, con Chromium de escritorio y controles táctiles emulados a 320, 768, 1024 y 1366 px. Quedan pendientes la revisión en teléfono físico y el aviso previo de Vite por el tamaño del paquete principal.
+
 ## 14 de diciembre de 2026 · Pausa, cuarta pared y voces de Melina
 
 - Volver conserva la pantalla de origen aunque se alterne entre la libreta, la ayuda y el menú. Repetir el toque en el engranaje o la libreta cierra el panel. Escape permite regresar sin confirmar una salida.

@@ -98,6 +98,8 @@ export function prologue(
       if (frame.line) label.setAttribute('aria-label', t(frame.line === 'wake' ? 'manVoice' : 'kid'));
       else label.removeAttribute('aria-label');
       caption.textContent = frame.line ? t(frame.line) : '';
+      if (frame.line && !reduced)
+        caption.parentElement?.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 220, easing: 'ease-out' });
     }
     request = requestAnimationFrame(tick);
   }

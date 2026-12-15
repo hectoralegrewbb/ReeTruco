@@ -351,10 +351,10 @@
   left: calc(50cqw - var(--rigW) / 2 - var(--pull) * var(--cardW));
 }
 .hand[data-n='2'] {
-  --pull: 0.24;
+  --pull: 0.3;
 }
 .hand[data-n='1'] {
-  --pull: 0.56;
+  --pull: 0.76;
 }
 .hand[data-n='0'] .rig {
   visibility: hidden;
@@ -854,7 +854,7 @@
     letter-spacing: 0.08em;
   }
   .hand[data-n='1'] {
-    --pull: 0.54;
+    --pull: 0.76;
   }
   .calls:has(.reply) button:last-child {
     grid-column: span 1;
