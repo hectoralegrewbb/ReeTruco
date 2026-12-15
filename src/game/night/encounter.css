@@ -117,7 +117,7 @@
 }
 .threshold .host {
   width: var(--host);
-  translate: -50% -87%;
+  translate: -50% -93%;
   opacity: 1;
   animation: seated 0.68s ease both;
 }
@@ -548,13 +548,6 @@
     min-height: 2.3rem;
   }
 }
-.night[data-panel='room'] .panel.explore:has(.row > :nth-child(3)) {
-  max-height: 46%;
-  gap: 0.55em;
-}
-.night[data-panel='room'] .panel.explore:has(.row > :nth-child(3)) button {
-  font-size: 0.96em;
-}
 @media (prefers-reduced-motion: reduce) {
   .threshold .person,
   .threshold .seat canvas,
@@ -626,4 +619,14 @@
   .threshold .chat.register {
     max-height: 94%;
   }
+}
+
+.threshold .host canvas + canvas {
+  position: absolute;
+  inset: 0;
+}
+.threshold .chat.silence p {
+  font-style: italic;
+  text-wrap: balance;
+  color: #f5d9b0;
 }

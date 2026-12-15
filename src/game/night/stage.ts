@@ -17,7 +17,7 @@ const sheets = [
   'RF',
   ...['M', 'A', 'D'].flatMap((id) => Array.from('ABCDE', (s) => id + s)),
 ];
-export const resources = [...sheets, 'ira', 'mesa', 'sala', 'manos', 'pulso', 'calle'];
+export const resources = [...sheets, 'ira', 'mesa', 'sala', 'manos', 'pulso', 'calle', 'alba'];
 export const lowMotion = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 export const asset = (id: string) => import.meta.env.BASE_URL + 'arte/' + id + '.webp';
 
@@ -25,6 +25,7 @@ const cssImages = {
   hands: 'manos',
   pulso: 'pulso',
   calle: 'calle',
+  alba: 'alba',
   mesa: 'mesa',
   room: 'sala',
   candle: 'vela',

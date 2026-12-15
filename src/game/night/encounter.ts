@@ -95,16 +95,39 @@ export function encounter(
   const steps = dialogue(heard);
   const left = steps.findIndex((step) => step.id === 'leftCall');
   const right = steps.findIndex((step) => step.id === 'rightCall');
+  const host = slots[0].querySelector('canvas')!;
+  let current = 'AB3';
+  const gestures: Record<string, string> = {
+    inn: 'AB1', rain: 'AD4', rainReply: 'AC6', hello: 'AB2', limbo: 'AC6',
+    pulseGone: 'AD2', died: 'AD2', watchReply: 'AD1', watchSilence: 'AD1',
+    terms: 'AD5', lives: 'AC3', stakes: 'AC5', register: 'AC4',
+  };
+  function dealer(id: string) {
+    if (current === id) return;
+    const image = source(id.slice(0, 2));
+    const pos = Number(id[2]) - 1;
+    const size = image.naturalWidth / 3;
+    if (!motion.matches) {
+      const old = host.cloneNode(false) as HTMLCanvasElement;
+      old.getContext('2d')!.drawImage(host, 0, 0);
+      host.after(old);
+      const blend = old.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 280, easing: 'ease-in-out' });
+      blend.onfinish = blend.oncancel = () => old.remove();
+      host.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 260, easing: 'ease-out' });
+    }
+    current = id;
+    const ctx = host.getContext('2d')!;
+    ctx.clearRect(0, 0, host.width, host.height);
+    ctx.drawImage(image, (pos % 3) * size, Math.floor(pos / 3) * size, size, size, 0, 0, host.width, host.height);
+  }
   function setStage(s: string) {
     root.dataset.scene = s;
     const seated = root.classList.contains('seated');
-    if (s === 'register') {
-      root.classList.remove('seated', 'both');
-      refreshTails();
-      return;
-    }
-    root.classList.toggle('seated', state >= left);
-    root.classList.toggle('both', state >= right);
+    const choosing = s === 'select' || s === 'reveal';
+    const sisters = choosing || state === left || state === right;
+    if (!sisters) dealer(gestures[s] ?? 'AB3');
+    root.classList.toggle('seated', sisters);
+    root.classList.toggle('both', choosing || state === right);
     if (seated !== root.classList.contains('seated')) refreshTails();
   }
   function focusTitle() {
@@ -123,8 +146,9 @@ export function encounter(
     const speech = id === 'leftCall' || id === 'rightCall';
     const terms = id === 'stakes';
     setStage(id);
-    story.innerHTML = `<section class="chat ${terms ? 'terms' : ''}">
-     ${speech ? '<p tabindex="-1">' : `<h2 tabindex="-1">${speaker}</h2><p>`}«${text}»</p>
+    const line = speaker ? '«' + text + '»' : text;
+    story.innerHTML = `<section class="chat ${terms ? 'terms' : ''} ${speaker ? '' : 'silence'}">
+     ${speech || !speaker ? '<p tabindex="-1">' : `<h2 tabindex="-1">${speaker}</h2><p>`}${line}</p>
      ${terms ? `<small>${t('goal', goal)} &nbsp; · &nbsp; ${t('soul')} 100 &nbsp; · &nbsp; ${t('lives', 3)}</small>` : ''}
      <div class="row">
       ${terms ? `<button data-home>${t('home')}</button><button data-help>${t('how')}</button>` : ''}

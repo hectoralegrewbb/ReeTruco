@@ -27,6 +27,8 @@ import {
   type Sister,
   type Tell,
 } from '../night/story';
+import { farewell, type StoryBeat, type Route } from '../night/farewell';
+import { panorama } from '../night/panorama';
 import { Book } from '../night/book';
 import { Replay } from '../night/replay';
 import { Stage, overlay, cue, sound, anger, lowMotion, voiceContext } from '../night/stage';
@@ -110,12 +112,16 @@ export class TableScene extends Phaser.Scene {
   private memo = '';
   private lastPose = '';
   private gesture?: Phaser.Time.TimerEvent;
-  private result: [string, string] = ['', ''];
-  private endingPose = '';
+  private goodbye: StoryBeat[] = [];
+  private page = 0;
+  private answered = false;
   private checkpoint = { seal: 1, step: 0, caught: 0, used: false };
   private clock = '00:00';
   private lastPlayed = '';
   private pan = 0;
+  private detachRoom?: () => void;
+  private roomText = '';
+  private selectedRelic = -1;
   private rage = false;
   private heard = false;
   private atClock = false;
@@ -126,6 +132,9 @@ export class TableScene extends Phaser.Scene {
 
   init(data: { rules?: MatchRules; rival?: Sister; heard?: boolean; profile?: Profile }): void {
     this.heard = data.heard === true;
+    this.answered = false;
+    this.goodbye = [];
+    this.page = 0;
     this.atClock = false;
     this.knocks = null;
     const rules = data.rules?.targetScore === 15 ? data.rules : normalRules;
@@ -144,6 +153,7 @@ export class TableScene extends Phaser.Scene {
     this.replay = new Replay(rules);
     this.match = this.replay.create();
     this.night.checkpoint = 0;
+    this.pan = 0;
     if (this.who !== 'D') {
       this.clock = '00:00';
       this.night.caught = 0;
@@ -200,6 +210,7 @@ export class TableScene extends Phaser.Scene {
     this.layer.onclick = (e) => {
       const b = (e.target as Element).closest<HTMLButtonElement>('button[data-i]');
       if (!b || b.disabled || !this.layer.contains(b)) return;
+      if (this.layer.querySelector('.curtain')) return;
       const cmd = this.buttons[Number(b.dataset.i)];
       if (cmd && !cmd.disabled) {
         if (this.panel === 'play') this.stopVoice();
@@ -227,9 +238,14 @@ export class TableScene extends Phaser.Scene {
       away = undefined;
     };
     const dismiss = (event: KeyboardEvent) => {
+      if (event.repeat && this.panel === 'result' && (event.key === 'Enter' || event.key === ' ')) {
+        event.preventDefault();
+        return;
+      }
       if (event.key !== 'Escape' || event.repeat) return;
       if (this.panel === 'voices') this.open('menu');
       else if (this.panel === 'chat') this.open('play');
+      else if (this.panel === 'room') this.leaveRoom();
       else if (pausePanels.includes(this.panel)) this.open(this.previous);
     };
     document.addEventListener('visibilitychange', visibility);
@@ -237,10 +253,14 @@ export class TableScene extends Phaser.Scene {
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
       document.removeEventListener('visibilitychange', visibility);
       document.removeEventListener('keydown', dismiss);
+      this.detachRoom?.();
+      this.detachRoom = undefined;
+      this.roomText = '';
       this.voiceDelay?.remove(false);
       this.voiceDelay = undefined;
       this.voices?.dispose();
       this.voices = this.sample = this.beat = undefined;
+      this.goodbye = [];
       this.clearPose();
       this.humor = new Humor(this.night.sister);
       this.claim = undefined;
@@ -348,7 +368,7 @@ export class TableScene extends Phaser.Scene {
         : panel === 'offer'
           ? 'DD4'
           : panel === 'result'
-            ? this.endingPose
+            ? this.goodbye[this.page].pose
             : panel === 'choice'
               ? this.who === 'R'
                 ? 'RE6'
@@ -372,7 +392,7 @@ export class TableScene extends Phaser.Scene {
     this.stage.setTailPace(this.beat?.[3] ?? 1);
     this.stage.show(
       this.beat && performing && !lowMotion() ? this.beat[2] : id,
-      panel === 'room',
+      panel === 'room' || (panel === 'result' && !!this.goodbye[this.page].backdrop),
       this.seen && id === this.tell.pose,
     );
     this.layer.dataset.rival = this.who;
@@ -588,11 +608,32 @@ export class TableScene extends Phaser.Scene {
     });
   }
 
+  private explore() {
+    if (this.match.winner !== null || this.inspected) return;
+    this.clearPose();
+    this.roomText = t('clues');
+    this.selectedRelic = -1;
+    this.atClock = false;
+    this.knocks = null;
+    this.open('room');
+  }
+
+  private leaveRoom() {
+    if (this.knocks !== null) {
+      this.knocks = null;
+      this.render();
+      return;
+    }
+    this.humor.returned(this.newContract, this.talk.cup === 'near');
+    this.newContract = false;
+    this.atClock = false;
+    this.open('play');
+  }
+
   private nextHand(): void {
     this.atClock = false;
     this.knocks = null;
     if (!this.done || this.match.winner !== null) return;
-    if (this.panel === 'room') this.humor.returned(this.newContract, this.talk.cup === 'near');
     this.match.startNextHand();
     this.replay.next();
     this.night.pause = false;
@@ -667,15 +708,37 @@ export class TableScene extends Phaser.Scene {
     this.beginHand();
   }
   private finish(ending: [string, string], id: string) {
-    if (this.night.attempts > 0) this.clock = '06:00';
-    this.result = ending;
-    this.endingPose = id;
-    this.panel = 'result';
-    this.book.write(ending.join(' · '));
-    this.render();
+    const route = this.night.attempts <= 0 ? 'doom' : this.match.winner === 0 ? 'dawn' : 'shadow';
+    this.closeStory(route, ending, id);
   }
   private choose(stay: boolean) {
-    this.finish(this.night.ending(stay), this.who === 'R' ? (stay ? 'RF6' : 'RF5') : stay ? 'MD5' : 'MD6');
+    const id = this.who === 'R' ? (stay ? 'RF6' : 'RF5') : stay ? 'MD5' : 'MD6';
+    this.closeStory(this.night.outcome(stay), this.night.ending(stay), id);
+  }
+  private closeStory(route: Route, ending: [string, string], id: string) {
+    if (this.panel === 'result') return;
+    if (route !== 'debt') {
+      if (this.night.attempts > 0) this.clock = '06:00';
+      this.book.write(ending.join(' · '));
+    }
+    this.page = 0;
+    this.goodbye = farewell(route, this.night.sister, this.answered, ending, id);
+    this.open('result');
+  }
+  private turnPage(next: () => void) {
+    const root = this.layer;
+    if (lowMotion()) return next();
+    const curtain = document.createElement('div');
+    curtain.className = 'curtain';
+    root.append(curtain);
+    const close = curtain.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 230, easing: 'ease-in' });
+    close.onfinish = () => {
+      if (!curtain.isConnected) return;
+      next();
+      const open = curtain.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 300, easing: 'ease-out' });
+      open.onfinish = open.oncancel = () => curtain.remove();
+    };
+    close.oncancel = () => curtain.remove();
   }
   private rescue() {
     if (!canRescue(this.night, this.match.winner)) return;
@@ -726,18 +789,7 @@ export class TableScene extends Phaser.Scene {
       ];
     if (this.done)
       return [
-        ...(this.night.pause
-          ? [
-              {
-                label: t('explore'),
-                onTap: () => {
-                  this.clearPose();
-                  this.memo = t('clues');
-                  this.open('room');
-                },
-              },
-            ]
-          : []),
+        { label: t('explore'), onTap: () => this.explore() },
         { label: t('next'), onTap: () => this.nextHand() },
       ];
     const view = this.match.hand.getView();
@@ -759,6 +811,8 @@ export class TableScene extends Phaser.Scene {
   }
 
   private render(): void {
+    this.detachRoom?.();
+    this.detachRoom = undefined;
     const entering = this.panel !== this.fadedPanel;
     const animateHud = !entering && !lowMotion() ? captureHud(this.layer) : undefined;
     if (entering) this.stopVoice();
@@ -800,7 +854,7 @@ export class TableScene extends Phaser.Scene {
       seals: n.seals,
       buttons: corner,
     });
-    if (this.panel !== 'room')
+    if (this.panel !== 'room' && this.panel !== 'result')
       header +=
         tableProps() + scoreSheet(this.match.score, this.name, n.goal, this.match.handCount, this.talk.alias);
     let area = '';
@@ -902,7 +956,10 @@ export class TableScene extends Phaser.Scene {
         area = box(
           t('table'),
           t('paused'),
-          cmd(t('how'), () => this.open('help')) +
+          (this.previous === 'play' && this.match.winner === null
+            ? cmd(t('tour'), () => this.explore())
+            : '') +
+            cmd(t('how'), () => this.open('help')) +
             cmd(sound() ? t('mute') : t('sound'), () => {
               sound(!sound());
               this.setupVoices();
@@ -941,10 +998,7 @@ export class TableScene extends Phaser.Scene {
         if (this.knocks !== null) {
           const count = this.knocks;
           const text = t(count === 0 ? 'memory' : count === 1 ? 'firstTap' : 'answer');
-          const leaveMemory = () => {
-            this.knocks = null;
-            this.render();
-          };
+          const leaveMemory = () => this.leaveRoom();
           area =
             `<div class="recollection" data-knocks="${count}" aria-hidden="true"><i></i></div>` +
             box(
@@ -955,7 +1009,10 @@ export class TableScene extends Phaser.Scene {
                     t(count === 0 ? 'knock' : 'againTap'),
                     () => {
                       this.knocks = count === 0 ? 1 : 2;
-                      if (this.knocks === 2) this.heard = false;
+                      if (this.knocks === 2) {
+                        this.heard = false;
+                        this.answered = true;
+                      }
                       this.render();
                     },
                     'gold',
@@ -966,7 +1023,7 @@ export class TableScene extends Phaser.Scene {
           break;
         }
         area =
-          '<div class="pan"><div class="room">' +
+          `<div class="roomFrame"><div class="pan" role="region" aria-label="${escapeText(t('move'))}" tabindex="0"><div class="room">` +
           relics
             .map((r, i) =>
               cmd(
@@ -978,40 +1035,23 @@ export class TableScene extends Phaser.Scene {
                   if (i === 3 && this.who !== 'D') this.talk.readContract();
                   if (i === 1 || i === 2) n.discover(i === 1 ? 'R' : 'M');
                   this.atClock = i === 0;
-                  this.memo = r.text;
+                  this.selectedRelic = i;
+                  this.roomText = r.text;
                   this.render();
                 },
-                'spot',
+                'spot' + (this.selectedRelic === i ? ' selected' : ''),
                 false,
-                undefined,
+                `<span>${n.clues.has(i) ? '✓' : '✦'} ${escapeText(r.title)}</span>`,
                 'left:' + r.x + '%;top:' + r.y + '%',
               ),
             )
             .join('') +
-          '</div></div>' +
-          cmd(
-            t('move'),
-            () => {
-              if (this.memo === t('clues')) {
-                const greeting = this.humor.explore(this.match.handCount);
-                if (greeting) {
-                  this.memo = names.A + ' · ' + greeting;
-                  this.render();
-                }
-              }
-              const strip = this.layer.querySelector('.pan')!;
-              strip.scrollLeft =
-                strip.scrollLeft >= strip.scrollWidth - strip.clientWidth - 3
-                  ? 0
-                  : strip.scrollLeft + strip.clientWidth * 0.75;
-            },
-            'panButton',
-            false,
-            t('slide'),
-          ) +
+          `</div></div>
+          <button class="panButton panPrev" aria-label="${escapeText(t('panLeft'))}">‹</button>
+          <button class="panButton panNext" aria-label="${escapeText(t('panRight'))}">›</button></div>` +
           box(
-            t('room'),
-            escapeText(this.memo),
+            this.selectedRelic >= 0 ? relics[this.selectedRelic].title : t('room'),
+            `<span role="status">${escapeText(this.roomText)}</span>`,
             (this.heard && this.atClock
               ? cmd(
                   t('restHand'),
@@ -1022,18 +1062,21 @@ export class TableScene extends Phaser.Scene {
                   'gold',
                 )
               : '') +
-              cmd(
+              (n.pause ? cmd(
                 n.peek ? t('pact') : t('see'),
                 () => {
+                  if (!n.pause || n.peek || n.soul <= 10) return;
                   n.changeSoul(-10);
                   n.peek = true;
-                  this.memo = t('nextPeek');
+                  this.selectedRelic = -1;
+                  this.atClock = false;
+                  this.roomText = t('nextPeek');
                   this.render();
                 },
                 '',
                 n.peek || n.soul <= 10,
-              ) +
-              cmd(t('return'), () => this.nextHand(), 'gold'),
+              ) : '') +
+              cmd(t('return'), () => this.leaveRoom(), 'gold'),
             'explore',
           );
         break;
@@ -1046,9 +1089,11 @@ export class TableScene extends Phaser.Scene {
             cmd(
               t('continue'),
               () =>
-                this.finish(
-                  freed ? [t('dawn'), t('round')] : [t('shadow'), t('alone')],
-                  freed ? 'AE6' : 'AD6',
+                this.turnPage(() =>
+                  this.finish(
+                    freed ? [t('dawn'), t('round')] : [t('shadow'), t('alone')],
+                    freed ? 'AE6' : 'AD6',
+                  ),
                 ),
               'gold',
             ),
@@ -1065,7 +1110,9 @@ export class TableScene extends Phaser.Scene {
           area = box(
             t('debt'),
             t('again', n.soul),
-            cmd(t('leave'), exit) +
+            cmd(t('leave'), () =>
+              this.turnPage(() => this.closeStory('debt', [t('debt'), t('leaveEnd')], 'AC4')),
+            ) +
               cmd(
                 t('rematch'),
                 () => {
@@ -1104,12 +1151,28 @@ export class TableScene extends Phaser.Scene {
         area = box(
           t('before'),
           this.who === 'M' ? t('choiceM') : t('choiceR'),
-          cmd(t('go'), () => this.choose(false), 'gold') + cmd(t('stay'), () => this.choose(true)),
+          cmd(t('go'), () => this.turnPage(() => this.choose(false)), 'gold') +
+            cmd(t('stay'), () => this.turnPage(() => this.choose(true))),
         );
         break;
-      case 'result':
-        area = box(this.result[0], escapeText(this.result[1]), cmd(t('home'), exit, 'gold'));
+      case 'result': {
+        header = '';
+        const beat = this.goodbye[this.page];
+        const last = this.page === this.goodbye.length - 1;
+        const advance = () => {
+          if (last) return exit();
+          this.turnPage(() => {
+            this.page++;
+            this.render();
+          });
+        };
+        area = `<section class="farewell ${last ? 'last' : ''}" data-view="${beat.backdrop ?? 'table'}">
+          <div class="verse" aria-live="polite">
+          ${beat.title ? `<h2>${escapeText(beat.title)}</h2>` : ''}
+          <p>${escapeText(beat.text)}</p>
+          ${cmd(t(last ? 'home' : 'continueLine'), advance, 'gold')}</div></section>`;
         break;
+      }
       case 'play':
         area = this.playArea();
     }
@@ -1120,8 +1183,6 @@ export class TableScene extends Phaser.Scene {
       this.layer.contains(document.activeElement) && document.activeElement?.matches(':focus-visible')
         ? document.activeElement.getAttribute('aria-label')
         : null;
-    const strip = this.layer.querySelector('.pan');
-    if (strip) this.pan = strip.scrollLeft;
     // La chimenea y el cartel sobreviven a una actualización del anotador.
     this.layer.dataset.bond = this.who === 'D' ? '' : this.talk.light;
     const cup = this.who === 'D' ? '' : this.talk.cup;
@@ -1148,6 +1209,15 @@ export class TableScene extends Phaser.Scene {
           { duration: 260, easing: 'ease-out' },
         );
     }
+    if (this.panel === 'result') {
+      const advance = this.layer.querySelector<HTMLButtonElement>('.farewell button')!;
+      advance.disabled = true;
+      this.time.delayedCall(lowMotion() ? 150 : 300, () => {
+        if (!advance.isConnected) return;
+        advance.disabled = false;
+        advance.focus({ preventScroll: true });
+      });
+    }
     if (entering) fadeIn(this.layer);
     if (entering && this.panel === 'voices') {
       this.previewStatus('Elegí una escena para escucharla.');
@@ -1156,9 +1226,20 @@ export class TableScene extends Phaser.Scene {
     if (entering && this.panel === 'chat')
       this.layer.querySelector<HTMLElement>('.topic')?.focus({ preventScroll: true });
     animateHud?.();
-    const room = this.layer.querySelector('.pan');
-    if (room) room.scrollLeft = this.pan;
-    if (focus)
+    if (this.panel === 'room' && this.knocks === null) {
+      this.detachRoom = panorama(this.layer, this.pan, (pos) => (this.pan = pos), () => {
+        if (this.roomText !== t('clues')) return;
+        const line = this.humor.explore(this.match.handCount);
+        if (!line) return;
+        this.roomText = names.A + ' · ' + line;
+        this.layer.querySelector('.explore [role="status"]')!.textContent = this.roomText;
+      });
+      if (entering) this.layer.querySelector<HTMLElement>('.pan')!.focus({ preventScroll: true });
+    }
+    // La marca de la primera lectura cambia la etiqueta accesible, pero mantiene el foco.
+    if (focus && this.panel === 'room' && this.knocks === null && this.selectedRelic >= 0 && /^[✦✓] /.test(focus))
+      this.layer.querySelector<HTMLButtonElement>('.spot.selected')?.focus({ preventScroll: true });
+    else if (focus)
       Array.from(this.layer.querySelectorAll('button'))
         .find((b) => b.ariaLabel === focus)
         ?.focus({ preventScroll: true });
