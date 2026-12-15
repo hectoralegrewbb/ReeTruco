@@ -598,22 +598,8 @@
   border-color: #ff927e;
   color: #ffb196;
 }
-.threshold .register label {
-  display: flex;
-  align-items: center;
-  gap: 0.5em;
-  min-height: 2.4rem;
-  cursor: pointer;
-}
-.threshold .register input[type='checkbox'] {
-  accent-color: var(--gold);
-  width: 1.25rem;
-  height: 1.25rem;
-}
-.threshold .register :is(label, span) {
-  font-size: max(0.8rem, 1em);
-}
 .threshold .register span {
+  font-size: max(0.8rem, 1em);
   color: #e5bf89;
 }
 .threshold .register .row button {

@@ -155,12 +155,10 @@ export function encounter(
       <p>«${copy.ask}»</p>
       <input data-alias aria-label="${copy.alias}" placeholder="${copy.alias}" maxlength="24" autocomplete="off" autocorrect="off" spellcheck="false" aria-describedby="aliasInfo">
       <span id="aliasInfo" role="status">${copy.info}</span>
-      <label><input type="checkbox" checked> ${copy.wall}</label>
       <div class="row"><button type="button" data-blank>${copy.blank}</button>
       <button type="submit" class="gold" disabled>${copy.write}</button></div></form>`;
     const form = story.querySelector('form')!;
     const input = form.querySelector<HTMLInputElement>('[data-alias]')!;
-    const wall = form.querySelector<HTMLInputElement>('[type=checkbox]')!;
     const submit = form.querySelector<HTMLButtonElement>('[type=submit]')!;
     const info = form.querySelector('#aliasInfo')!;
     input.oninput = () => {
@@ -169,12 +167,11 @@ export function encounter(
       input.setAttribute('aria-invalid', String(invalid));
       info.textContent = invalid ? copy.error : copy.info;
     };
-    form.querySelector<HTMLButtonElement>('[data-blank]')!.onclick = () =>
-      select({ alias: '', wall: wall.checked });
+    form.querySelector<HTMLButtonElement>('[data-blank]')!.onclick = () => select({ alias: '' });
     form.onsubmit = (event) => {
       event.preventDefault();
       const alias = nickname(input.value);
-      if (alias) select({ alias, wall: wall.checked });
+      if (alias) select({ alias });
     };
     focusTitle();
   }

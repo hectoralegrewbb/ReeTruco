@@ -18,7 +18,6 @@ export const phrase = (topic: Topic) => books[language()].lines[topic][0];
 
 export interface Profile {
   alias: string;
-  wall: boolean;
 }
 export function nickname(value: unknown) {
   if (typeof value !== 'string') return '';
@@ -63,14 +62,12 @@ export class Conversation {
   cup: 'near' | 'far' | 'two' | 'center' | '' = '';
   light: 'warm' | 'cold' | '' = '';
   alias: string;
-  wall: boolean;
 
   constructor(
     private sister: Sister,
     profile?: Profile,
   ) {
     this.alias = nickname(profile?.alias);
-    this.wall = profile?.wall === true;
   }
 
   private available(id: Topic, s: Situation) {
@@ -211,16 +208,11 @@ export class Conversation {
       this.alias ? (this.sister === 'R' ? 'againR' : 'againM') : this.sister === 'R' ? 'anonR' : 'anonM',
     );
   }
-  toggleWall() {
-    this.wall = !this.wall;
-    this.wallLine = undefined;
-    this.visits = 0;
-  }
   private scheduleWall(id: Cue) {
-    if (this.wall && !this.wallUsed && !this.wallLine) this.wallLine = id;
+    if (!this.wallUsed && !this.wallLine) this.wallLine = id;
   }
   notebook() {
-    if (this.wall && ++this.visits === 2) this.scheduleWall(this.sister === 'R' ? 'bookR' : 'bookM');
+    if (++this.visits === 2) this.scheduleWall(this.sister === 'R' ? 'bookR' : 'bookM');
   }
   returned() {
     this.scheduleWall(this.sister === 'R' ? 'returnR' : 'returnM');
@@ -240,7 +232,7 @@ export class Conversation {
       this.light = this.sister === 'R' ? 'warm' : 'cold';
       return this.sister === 'R' ? copy.secretR : copy.secretM;
     }
-    if (!this.wallLine || !this.wall || this.wallUsed) return '';
+    if (!this.wallLine || this.wallUsed) return '';
     const text = copy[this.wallLine];
     this.wallUsed = true;
     this.wallLine = undefined;

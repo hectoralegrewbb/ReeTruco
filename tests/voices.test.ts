@@ -1,13 +1,13 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { MatchEvent } from '../src/engine';
 import { hasTail } from '../src/game/night/tailArt';
-import { banter, greeting, reaction, recordings } from '../src/game/night/voices';
+import { accusation, banter, greeting, reaction, recordings } from '../src/game/night/voices';
 import { beatAt, VoicePlayer } from '../src/game/night/voicePlayer';
 
 describe('Voces de la mesa', () => {
-  it('asigna tres escenas por hermana, con tiempos ordenados y poses propias', () => {
+  it('asigna las escenas de cada hermana, con tiempos ordenados y poses propias', () => {
     for (const who of ['R', 'M'] as const) {
-      expect(recordings[who]).toHaveLength(3);
+      expect(recordings[who]).toHaveLength(who === 'R' ? 3 : 5);
       expect(recordings[who]).toContain(greeting(who).take);
       for (const { beats } of recordings[who]) {
         expect(beats[0][0]).toBe(0);
@@ -31,7 +31,24 @@ describe('Voces de la mesa', () => {
     expect(reaction('R', [event], null, 1)?.from).toBe(14.29);
     expect(reaction('R', [{ ...event, player: 0 }], null, 1)).toBeUndefined();
     expect(reaction('R', [{ ...event, level: 4 }], null, 1)).toBeUndefined();
-    expect(reaction('M', [event], null, 1)).toBeUndefined();
+  });
+  it('Melina solo susurra su propio retruco y no el vale cuatro', () => {
+    const event = { type: 'trucoCalled', player: 1, level: 3 } as const;
+    const clip = reaction('M', [event], null, 1)!;
+    expect(clip.take.file).toBe('melina-retruco');
+    expect(beatAt(clip.take, clip.from!)[1]).toBe('Retruco.');
+    expect(reaction('M', [{ ...event, player: 0 }], null, 1)).toBeUndefined();
+    for (const level of [2, 4]) expect(reaction('M', [{ ...event, level }], null, 1)).toBeUndefined();
+    expect(reaction('D', [event], null, 1)).toBeUndefined();
+  });
+  it('la confesión requiere pruebas contra Melina y termina antes de la risa', () => {
+    const clip = accusation('M', true)!;
+    expect(clip.take.file).toBe('melina-trampa');
+    expect(beatAt(clip.take, clip.from!)[1]).toBe('Pensé que no me habías visto.');
+    expect(clip.to!).toBeLessThan(9.48);
+    expect(accusation('M', false)).toBeUndefined();
+    expect(accusation('R', true)).toBeUndefined();
+    expect(accusation('D', true)).toBeUndefined();
   });
   it('solo menciona un ancho bravo jugado y ganador', () => {
     const event = { type: 'trickResolved', trickIndex: 0, result: 0 } as const;

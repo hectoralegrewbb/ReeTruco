@@ -1,5 +1,12 @@
 # ReeTruco · Una sola noche
 
+## 14 de diciembre de 2026 · Pausa, cuarta pared y voces de Melina
+
+- Volver conserva la pantalla de origen aunque se alterne entre la libreta, la ayuda y el menú. Repetir el toque en el engranaje o la libreta cierra el panel. Escape permite regresar sin confirmar una salida.
+- La cuarta pared queda activa con o sin apodo. Se retiran el selector inicial y el botón de pausa en los cinco idiomas. Se conserva el límite de una intervención por partido.
+- Melina tiene cinco escenas en la pausa. En partida se escucha su retruco al subir a tres y la confesión solo al acusarla con pruebas. Las dos tomas nuevas se sirven desde el juego y el reproductor libera los audios al salir de la mesa. Sin nuevas preferencias ni datos persistentes.
+- Pasaron 168 pruebas y la compilación. Se probaron las dos rivales en Chromium con controles táctiles emulados a 320, 360, 768 y 1024 px. Pendientes la verificación en teléfono físico y el aviso previo de Vite por el tamaño del paquete principal.
+
 ## 14 de diciembre de 2026 · Voces de Malena y Melina
 
 - Se integran seis tomas en español, tres por hermana. Durante el juego se escuchan fragmentos para la primera mano, el chamuyo y las jugadas confirmadas. Malena responde a un ancho bravo ganador y canta su retruco. Melina anuncia 33 solo si ganó el envido aceptado con ese puntaje.

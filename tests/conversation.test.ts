@@ -145,8 +145,8 @@ describe('Conversaciones de la pulpería', () => {
       expect(nickname(input)).toBe('');
     expect(scoreSheet([1, 0], 'Melina', 15, 1, '<img>')).not.toContain('<img>');
   });
-  it('la cuarta pared es opcional y tiene un límite de una vez por partido', () => {
-    const chat = new Conversation('R', { alias: 'Nico', wall: true });
+  it('la cuarta pared siempre está activa y tiene un límite de una vez por partido', () => {
+    const chat = new Conversation('R', { alias: 'Nico' });
     chat.returned();
     expect(chat.takeAside()).toContain(', Nico');
     chat.notebook();
@@ -154,15 +154,17 @@ describe('Conversaciones de la pulpería', () => {
     expect(chat.takeAside()).toBe('');
     chat.rematch();
     expect(chat.takeAside()).toContain('Nico');
-    chat.rematch();
-    chat.toggleWall();
-    chat.returned();
-    expect(chat.takeAside()).toBe('');
+  });
+  it('también se activa sin apodo y sin configurar un perfil', () => {
     const other = new Conversation('M');
     expect(other.alias).toBe('');
     other.returned();
+    expect(other.takeAside()).toBe(es.copy.returnM);
+    other.returned();
     expect(other.takeAside()).toBe('');
-    other.toggleWall();
+  });
+  it('solo cuenta dos consultas de libreta en la misma mano', () => {
+    const other = new Conversation('M', { alias: '' });
     other.notebook();
     end(other);
     other.notebook();
