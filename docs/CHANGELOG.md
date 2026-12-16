@@ -1,5 +1,11 @@
 # ReeTruco · Una sola noche
 
+## 16 de diciembre de 2026 · El repasador de Alfredo
+
+- Se incorpora un retrato transparente independiente para el gesto de alcanzar el repasador. Se precarga con el resto del arte y solo se usa en el diálogo de la lluvia.
+- El encuentro utiliza retratos sin marca expuesta en los primeros diálogos, muestra el reloj donde corresponde y el anotador al registrar al jugador. Se conservan todos los cuadros de los atlas originales, los diálogos, las voces y las condiciones de los finales.
+- Pasaron 188 pruebas y la compilación. Pendientes la comprobación visual en producción y en un teléfono físico. Continúa el aviso previo de Vite por el tamaño del paquete principal. Sin datos persistentes nuevos.
+
 ## 15 de diciembre de 2026 · La pulpería y las despedidas
 
 - Se redibujaron las manos del protagonista y las 39 poses de Don Alfredo. Se ajustó el agarre para una, dos y tres cartas. La sala muestra los cuatro objetos y la escena del amanecer tiene un encuadre propio en vertical.

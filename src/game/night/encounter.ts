@@ -10,6 +10,16 @@ import './encounter.css';
 import { chatText, nickname, type Profile } from './chat';
 import { met } from './encounterMemory';
 
+const gestures: Readonly<Record<string, string>> = Object.freeze({
+  inn: 'AA1', rain: 'repasador', rainReply: 'AA5', hello: 'AA4', limbo: 'AA5',
+  pulseGone: 'AD2', died: 'AA8', watchReply: 'AD2', watchSilence: 'AA5',
+  terms: 'AD5', lives: 'AA4', stakes: 'AC5', register: 'AB9',
+});
+
+export function encounterPose(scene: string): string {
+  return Object.hasOwn(gestures, scene) ? gestures[scene] : 'AA1';
+}
+
 export function encounter(
   layer: HTMLElement,
   goal: 15 | 30,
@@ -33,14 +43,14 @@ export function encounter(
   inner.prepend(room);
   const slots = Array.from(root.querySelectorAll<HTMLElement>('.person'));
   const portraits: ((delta: number, reduced: boolean) => void)[] = [];
-  const keys = ['AB', 'RB', 'MB'];
+  const keys = ['AA', 'RB', 'MB'];
   for (let i = 0; i < 3; i++) {
     const img = source(keys[i]),
       canvas = document.createElement('canvas');
     const size = img.naturalWidth / 3;
     canvas.width = canvas.height = size;
     const ctx = canvas.getContext('2d')!;
-    if (i === 0) ctx.drawImage(img, size * 2, 0, size, size, 0, 0, size, size);
+    if (i === 0) ctx.drawImage(img, 0, 0, size, size, 0, 0, size, size);
     else {
       const body = document.createElement('canvas');
       body.width = body.height = size;
@@ -96,17 +106,13 @@ export function encounter(
   const left = steps.findIndex((step) => step.id === 'leftCall');
   const right = steps.findIndex((step) => step.id === 'rightCall');
   const host = slots[0].querySelector('canvas')!;
-  let current = 'AB3';
-  const gestures: Record<string, string> = {
-    inn: 'AB1', rain: 'AD4', rainReply: 'AC6', hello: 'AB2', limbo: 'AC6',
-    pulseGone: 'AD2', died: 'AD2', watchReply: 'AD1', watchSilence: 'AD1',
-    terms: 'AD5', lives: 'AC3', stakes: 'AC5', register: 'AC4',
-  };
+  let current = 'AA1';
   function dealer(id: string) {
     if (current === id) return;
-    const image = source(id.slice(0, 2));
-    const pos = Number(id[2]) - 1;
-    const size = image.naturalWidth / 3;
+    const standalone = id === 'repasador';
+    const image = source(standalone ? id : id.slice(0, 2));
+    const pos = standalone ? 0 : Number(id[2]) - 1;
+    const size = standalone ? image.naturalWidth : image.naturalWidth / 3;
     if (!motion.matches) {
       const old = host.cloneNode(false) as HTMLCanvasElement;
       old.getContext('2d')!.drawImage(host, 0, 0);
@@ -125,7 +131,7 @@ export function encounter(
     const seated = root.classList.contains('seated');
     const choosing = s === 'select' || s === 'reveal';
     const sisters = choosing || state === left || state === right;
-    if (!sisters) dealer(gestures[s] ?? 'AB3');
+    if (!sisters) dealer(encounterPose(s));
     root.classList.toggle('seated', sisters);
     root.classList.toggle('both', choosing || state === right);
     if (seated !== root.classList.contains('seated')) refreshTails();
