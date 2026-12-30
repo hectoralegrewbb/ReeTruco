@@ -44,6 +44,7 @@ import {
   greeting,
   reaction as voiceReaction,
   recordings,
+  voicesFor,
   type Beat,
   type Clip,
   type Recording,
@@ -272,8 +273,9 @@ export class TableScene extends Phaser.Scene {
   }
 
   private setupVoices() {
+    const takes = voicesFor(this.who, language());
     const context = voiceContext();
-    if (!context || this.voices || language() !== 'es' || this.who === 'D') return;
+    if (!takes.length || !context || this.voices) return;
     this.voices = new VoicePlayer(context, (beat) => {
       this.beat = beat;
       if (!beat) this.sample = undefined;
@@ -285,7 +287,7 @@ export class TableScene extends Phaser.Scene {
         if (bubble) bubble.textContent = beat?.[1] || this.speech;
       }
     });
-    this.voices.preload(recordings[this.who]);
+    this.voices.preload(takes);
   }
 
   private stopVoice() {

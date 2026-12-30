@@ -1,5 +1,10 @@
 # ReeTruco · Una sola noche
 
+## 30 de diciembre de 2026 · Voces apagadas
+
+- Las ocho tomas de Malena y Melina quedan desactivadas hasta tener las grabaciones definitivas. No se descargan, no suenan en la mesa y la pausa no muestra «Voz de Malena» ni «Voz de Melina». Los MP3 y sus tiempos siguen en el repositorio.
+- Para volver a encenderlas, `voicesEnabled` en `src/game/night/voices.ts`. Los textos, los gestos y los efectos de la mesa no cambian.
+
 ## 16 de diciembre de 2026 · El repasador de Alfredo
 
 - Se incorpora un retrato transparente independiente para el gesto de alcanzar el repasador. Se precarga con el resto del arte y solo se usa en el diálogo de la lluvia.

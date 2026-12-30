@@ -1,8 +1,21 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { MatchEvent } from '../src/engine';
 import { hasTail } from '../src/game/night/tailArt';
-import { accusation, banter, greeting, reaction, recordings } from '../src/game/night/voices';
+import { accusation, banter, greeting, reaction, recordings, voicesEnabled, voicesFor } from '../src/game/night/voices';
 import { beatAt, VoicePlayer } from '../src/game/night/voicePlayer';
+
+describe('Interruptor de voces', () => {
+  it('apagado, la mesa no recibe ninguna toma', () => {
+    expect(voicesEnabled).toBe(false);
+    for (const who of ['R', 'M', 'D'] as const) expect(voicesFor(who, 'es')).toEqual([]);
+  });
+  it('encendido, solo hay tomas en español para las hermanas', () => {
+    expect(voicesFor('R', 'es', true)).toBe(recordings.R);
+    expect(voicesFor('M', 'es', true)).toBe(recordings.M);
+    expect(voicesFor('D', 'es', true)).toEqual([]);
+    expect(voicesFor('M', 'en', true)).toEqual([]);
+  });
+});
 
 describe('Voces de la mesa', () => {
   it('asigna las escenas de cada hermana, con tiempos ordenados y poses propias', () => {

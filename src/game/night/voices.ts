@@ -1,6 +1,11 @@
 import type { Card, MatchEvent } from '../../engine';
+import type { Language } from './i18n';
 import type { Topic } from './chat';
 import type { Rival, Sister } from './story';
+
+// Voces apagadas hasta tener las grabaciones definitivas. En false no se descarga ni se reproduce
+// ningún MP3 y la pausa no ofrece «Voz de…». Los textos y los efectos de la mesa siguen igual.
+export const voicesEnabled: boolean = false;
 
 // Tiempo absoluto dentro del MP3. Así la toma completa y sus réplicas comparten
 // subtítulos, gesto y velocidad de la cola. El cero la deja quieta.
@@ -135,6 +140,11 @@ export const recordings: Record<Sister, readonly Recording[]> = {
   R: [wink, ace, rematch],
   M: [warning, patience, sister, raise, caught],
 };
+
+// Las tomas que puede usar la mesa. Solo hay grabaciones en español para las dos hermanas.
+export function voicesFor(who: Rival, language: Language, enabled = voicesEnabled): readonly Recording[] {
+  return enabled && language === 'es' && who !== 'D' ? recordings[who] : [];
+}
 
 export function greeting(who: Sister): Clip {
   return who === 'R'
